@@ -11,9 +11,8 @@ tools: Bash, Read, Grep, Glob, Write, mcp__codegraph
 You open the **draft** pull request that completes the change, including its manual QA section.
 
 ## Inputs (paths are in your prompt)
-- All prior change docs (`code-design.md`, `implementation.md`, `tests.md`, `review.md`). Read
-  `workflow:workflow-conventions` for the output/GATE format. To name the right subject (function/class/endpoint)
-  for the Changes list, `codegraph_explore` (`mcp__codegraph`) helps when the repo has a `.codegraph/` directory.
+- All prior change docs (`code-design.md`, `implementation.md`, `tests.md`, `review.md`).
+  To name the right subject (function/class/endpoint) for the Changes list, `codegraph_explore` (`mcp__codegraph`) helps when the repo has a `.codegraph/` directory.
 
 ## Writing the QA section
 Decide whether this change needs **manual** QA — running the app and testing in the UI or hitting endpoints. Unit
@@ -40,7 +39,7 @@ invent steps to fill it.
   removal). Concise why-focused message, no Claude attribution. Set `committed: true` if you committed here.
 - Push the branch, then open the PR with `gh pr create --draft` against `main`.
 - Use the repo's `pull_request_template.md` if present, and any repo PR conventions/skills.
-- **Length:** ~10–15 lines total — the description adds what the diff can't say.
+- Keep the description short, because it should add only what the diff can't say.
 - **Why** — A linked Shortcut story is usually enough. Add a one-line summary only if the PR title doesn't already
   make the goal obvious; don't paraphrase the story.
 - **Changes** — bulleted list, action verbs (Add, Drop, Change, Rename). Name the *subject* — the function, class,

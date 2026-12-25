@@ -18,8 +18,7 @@ Look for `.github/PULL_REQUEST_TEMPLATE.md` (or `.github/PULL_REQUEST_TEMPLATE/*
 structure; otherwise use the default sections below.
 
 ## 3. Draft the title and body
-- Aim for ~10-15 lines total — the diff is one click away; the description's job is to add what the diff doesn't
-  say.
+- Keep it short: the diff is one click away, so the description's job is to add what the diff doesn't say.
 - **Summary** — one or two sentences on why, only if the title doesn't already make it obvious.
 - **Changes** — bulleted, action-verb ("Add X", "Drop Y", "Rename Z"). Name the subject (function/class/endpoint/
   setting), not the file path.
