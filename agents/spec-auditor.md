@@ -22,8 +22,8 @@ Apply the `workflow:review-standards` skill — **"Judging spec-satisfaction", v
 
 ## Method
 1. Read every spec doc path given. Combine it with the PR description and any pasted text into one picture of
-   "the spec." Extract every discrete, testable claim it makes — whatever form it's in (an OpenSpec
-   `### Requirement:`/`#### Scenario:` block, a checkbox list, plain prose) — normalizing each into one claim to
+   "the spec." Extract every discrete, testable claim it makes — whatever form it's in (a checkbox
+   list, plain prose) — normalizing each into one claim to
    check. A source with nothing testable in it (a changed README paragraph that's just prose context, a PR
    description that's just a one-line summary) contributes no claims — that's fine, not every source has to.
 2. Bound your audit by the diff — you judge whether *this PR* satisfies the spec, not the whole repo.

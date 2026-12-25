@@ -1,6 +1,6 @@
 ---
 name: workflow-conventions
-description: Shared handoff contract for the multi-agent dev workflow — GATE format and checkboxes-vs-prose every stage and agent needs. Read by every workflow command and agent. Points to reference/ files (state.json schema, folder layout, git safety, OpenSpec export, test-runner detection) for detail only the stages that need it should load.
+description: Shared handoff contract for the multi-agent dev workflow — GATE format and checkboxes-vs-prose every stage and agent needs. Read by every workflow command and agent. Points to reference/ files (state.json schema, folder layout, git safety, test-runner detection) for detail only the stages that need it should load.
 ---
 
 # Workflow Conventions (shared handoff contract)
@@ -39,9 +39,6 @@ file for your stage instead of guessing; each is self-contained on its topic:
   `state.json`: `start`, `propose`, `arch`, `design`, `build`.
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md` — the checkout-safety check and branch
   provisioning. Read by `build`
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/openspec-integration.md` — the OpenSpec export
-  mechanics: `specRoot`, authoring, merging. Read only by `/workflow:generate-openspec` — nothing else in the
-  pipeline touches OpenSpec.
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md` — how to detect a repo's
   test/lint command. Read by `build` and `review-pr`.
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` — the per-role model+effort defaults and

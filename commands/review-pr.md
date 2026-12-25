@@ -50,7 +50,7 @@ add` fails (e.g. path exists), pick a `mktemp -d` path instead.
   git -C "$WT" diff --name-only "<baseRef>...HEAD"
   ```
 - **Spec docs** — every changed `*.md` file is a candidate spec source (README, `docs/**`, `specs/**`,
-  `openspec/**`, wherever — no shape/format detection, any markdown file the PR touched counts). Collect their
+  wherever — no shape/format detection, any markdown file the PR touched counts). Collect their
   absolute paths as `specDocs`; `spec-auditor` reads them itself.
 - **PR description** — `prBody`, captured in step 2 (may be empty).
 - **Ask the user**: "Do you have the acceptance criteria / spec from the story for this PR? Paste it in, or say no

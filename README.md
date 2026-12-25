@@ -24,8 +24,6 @@ that `/workflow:arch` breaks into several changes. Every change, technical or be
 
 Implement → PR runs as one background **Workflow** (launched by `/workflow:build`): isolated subagents, per-stage
 models, file-based handoff, failure loops, and escalation back to you only when a decision is genuinely needed.
-`/workflow:generate-openspec` is available any time after review commits — including after the PR is already
-open — for teams/changes that want a durable, committed OpenSpec export; see below.
 
 `/workflow:arch` above is the per-change **data-model & fit** pass (after propose, before code design; runs by
 default — skip it when there's genuinely no data model). For an **epic** (multi-change) the same command *also*
@@ -41,22 +39,6 @@ via `/workflow:propose` (and gets its own per-change data-model pass only if it 
 Every subagent role (`implementer`, `test-author`, `test-runner`, `reviewer`, `pr-author`, `design-critic`) runs on a model+effort. Defaults live in `config/default-models.json`. When a
 change is first scoped (`/workflow:start` for a single change, `/workflow:arch` per change for an epic), the defaults
 are **copied into the change's `state.json` as `models`** — edit it there to override any role for that one change.
-
-## OpenSpec (optional export)
-
-`spec.md` — this workflow's own native spec, produced by `propose` — is the spec of record for the whole pipeline.
-**[OpenSpec](https://github.com/Fission-AI/OpenSpec)** is a separate, optional, terminal export: run
-`/workflow:generate-openspec` any time after `review` has committed the change — including after its PR is already
-open — to author an OpenSpec change (`proposal.md` + capability requirement deltas, translated from `spec.md` and
-the build docs, grounded in what was actually shipped) and merge it into a canonical `openspec/specs/` library —
-portable, tool-agnostic, living documentation, for teams/changes that want it.
-
-**Prerequisite**, only if/when you use it — install the CLI and initialize once per repo:
-
-```bash
-npm install -g @fission-ai/openspec@latest   # Node ≥ 20.19
-openspec init --tools claude                 # in the target repo — creates openspec/ (generate-openspec also does this on demand)
-```
 
 ## Install (local / private)
 
@@ -88,7 +70,6 @@ Or add to `~/.claude/settings.json`:
 /workflow:build                             # full autonomous loop → review → draft PR (blank/full = resume: skip done stages)
 /workflow:build light                       #   …or light: just implement + tests (skip test-run/review/PR)
 /workflow:build skip review                 #   …or full minus named stages (only/skip/light = manual control, ignores done)
-/workflow:generate-openspec                 #   …optional, any time after review commits (even after the PR is open)
 
 # epic (multi-change): run /workflow:arch right after start to break it into changes,
 # then propose → design → build (review → PR) per change.
@@ -112,8 +93,7 @@ surfaces a data-model problem edits `architecture.md` directly, but only after t
 confirmation. There's no separate redo command and nothing else gets invalidated.
 
 Once `review` has cleanly committed the code, treat the change as landed — a one-way street; any further fix
-belongs outside this workflow. `/workflow:generate-openspec`'s merge is irreversible for the same reason, so it
-only ever runs against a change whose code is already committed.
+belongs outside this workflow.
 
 ## Reviewing a PR (standalone)
 
@@ -161,25 +141,14 @@ Opening the PR itself is `/workflow:creating-pull-requests` — a generic, repo-
 ```
 .workflow/<feature>/                  # planning + execution state (this engine)
   state.json  architecture.md   # top-level architecture.md is epic-only (epic intent + change breakdown)
-  <NN>-<change>/  references.md  spec.md  architecture.md  code-design.md  design-critique.md  implementation.md  tests.md  test-lint.md  review.md  openspec-export.md
+  <NN>-<change>/  references.md  spec.md  architecture.md  code-design.md  design-critique.md  implementation.md  tests.md  test-lint.md  review.md
                   # references.md = minimal append-only pointer list of relevant files/symbols, seeded by
                   #   propose, appended to by every later stage
                   # spec.md = this workflow's native spec of record — Why + checkbox Acceptance Criteria
                   # per-change architecture.md = data-model & fit (present when the arch stage ran)
                   # design-critique.md = adversarial design-critic findings (present when that pass ran)
-                  # openspec-export.md = present only if /workflow:generate-openspec ran for this change (optional)
-
-<specRoot>/openspec/                  # OPTIONAL — only exists once /workflow:generate-openspec has run
-  changes/<change-id>/  proposal.md  specs/<capability>/spec.md   # one export per exported change
-  specs/<capability>/spec.md          # canonical living library (generate-openspec grows it)
 ```
 (The PR stage writes no file — its draft-PR link is reported by `/workflow:build`.)
-
-**Per-app / per-domain specs (OpenSpec only).** To organize OpenSpec exports by app/domain in a monorepo, give
-each its own `openspec/` root (`goods/openspec/`, `packages/api/openspec/`, …); each exported change records a
-**`specRoot`** (default `"."` = repo root) that `/workflow:generate-openspec` discovers and targets. Cross-cutting
-changes use the repo root. The plugin never hardcodes app names — a repo opts in purely by creating `openspec/`
-dirs. See the `workflow-conventions` skill for the full mechanic.
 
 `state.json` is the source of truth for resume; run `/workflow:start` with no argument for a human-readable status
 (mode, current stage, next command). See the `workflow-conventions` skill for the full contract.

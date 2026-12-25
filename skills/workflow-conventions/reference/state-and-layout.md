@@ -36,7 +36,6 @@ breakdown + multiple changes).
     tests.md          # test agent's discoveries/deviations
     test-lint.md      # test & lint run report
     review.md         # review verdict + findings
-    openspec-export.md # OPTIONAL: present only if /workflow:generate-openspec ran for this change
 ```
 
 - `<feature-slug>`/`<change-slug>`: short kebab-case. `.workflow/` stage filenames are fixed and **never** contain

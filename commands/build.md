@@ -39,9 +39,7 @@ plus its reference files:
    - **Landing the code — who commits:** `review` commits when it runs; with `review` skipped, `pr` commits (and
      opens/updates the draft PR, **rewriting its body**). Select **neither** `review` nor `pr` (e.g. plain `light`)
      and the loop leaves your changes uncommitted for you to handle. Once `review` has passed, treat the change as
-     one-way: redo work outside this workflow rather than re-landing code through it. Once it's committed (and its
-     PR is open, or even after that PR merges), `/workflow:generate-openspec` is available any time if you want an
-     OpenSpec export — it's entirely separate from this command and this loop.
+     one-way: redo work outside this workflow rather than re-landing code through it.
 3. Detect the test runner per the test-runner-detection reference above — this
    must resolve to a concrete `testCmd` string (e.g. `pytest`, `npm test`, or `peel test` as a runner placeholder
    for peel — see the heuristic), never a bare flag; additionally set `isPeel:true` when the runner is peel. If no
@@ -89,8 +87,7 @@ Read the loop's returned result, then **confirm against disk**: for each stage t
 `## GATE` is `status: pass`; otherwise `failed`. The draft PR link comes from the loop result (no file). Update
 `state.json` accordingly.
 Report to the user: tests green / skipped, review committed?, draft PR url, open non-critical findings. If the
-change was **committed** (by `review` or `pr`), say so and report the result, and mention
-`/workflow:generate-openspec` is available whenever they want an OpenSpec export of it. If **neither** ran (a pure
+change was **committed** (by `review` or `pr`), say so and report the result. If **neither** ran (a pure
 light build), the loop leaves the change uncommitted — report that and remind them to review and commit it
 themselves.
 - If the result has an **escalation** (`returnTo`), set that stage back to `pending`. If `returnTo` is `test-lint`,

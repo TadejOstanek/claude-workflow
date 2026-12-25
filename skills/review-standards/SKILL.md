@@ -52,8 +52,8 @@ The format of "the spec" depends on **which context** you're reviewing in:
   single authoritative spec file here, so assemble "the spec" from whatever's actually available: any doc/spec/
   markdown file the PR changed (read its content), the PR's own description (title + body), and anything the user
   pasted in from the story/ticket when `/workflow:review-pr` asked for it. None of these need a particular format
-  — extract the discrete, testable claims each source makes (an OpenSpec `### Requirement:`/`#### Scenario:`
-  block, a checkbox list, a plain prose sentence — whatever form it takes), then build the claim → code/test
+  — extract the discrete, testable claims each source makes (a checkbox list,
+  a plain prose sentence — whatever form it takes), then build the claim → code/test
   mapping yourself, derived directly from that combined spec + the diff: for each claim, find the code and test
   that implement it. A claim with no corresponding code/test, or code that contradicts it, = **critical** (unmet
   spec). If nothing spec-like exists anywhere — no docs changed, an empty/trivial PR description, and the user has
@@ -92,4 +92,4 @@ so the user can decide whether to act, and when.
   elsewhere, hard to test as structured) — the same bar findings meet, just not tied to this change's correctness.
 - List these under their own `## Follow-up suggestions (optional, non-blocking)` section, separate from the
   findings list. Never mix one into the other, never assign a severity, never let it affect the verdict.
-- Surface only — never act on it yourself (no refactor, no new OpenSpec change). That's the user's call.
+- Surface only — never act on it yourself (no refactor). That's the user's call.

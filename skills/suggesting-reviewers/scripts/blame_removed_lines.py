@@ -58,7 +58,7 @@ def git(*arguments: str) -> str:
 def categorize(path: str) -> str:
     if "/tests/" in path or path.rsplit("/", 1)[-1].startswith("test_"):
         return "test"
-    if path.endswith((".md", ".rst")) or "/docs/" in path or "/openspec/" in path:
+    if path.endswith((".md", ".rst")) or "/docs/" in path:
         return "docs"
     return "production"
 
