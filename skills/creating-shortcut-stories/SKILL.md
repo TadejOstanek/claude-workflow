@@ -31,7 +31,7 @@ whoever picks it up. Not a design doc: no interfaces, no step sequence, no code.
 - If there's a parent epic, name it (e.g. `Epic: sc-674799 — <title>`) once, near the top — don't thread epic
   context through every section.
 
-## Example
+## Example (illustrative: match the structure, not the subject matter)
 
 **Title:** Write InventoryLedger entries from the inventory mutation helper
 

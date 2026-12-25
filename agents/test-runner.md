@@ -35,8 +35,7 @@ You run the tests and linters affected by this change and report results precise
      a second invocation without `--arg`. If changes genuinely span multiple top-level apps, run unscoped and say
      why. Always state the exact command you ran in your summary.
    - Only when no command is named at all, discover the runner yourself by scanning the repo:
-     - IF `peel.yml` present → ALWAYS use **peel**, same one-invocation and `--arg`-scoping rules as above (prefer
-       a `peel` skill if the repo has one).
+     - If `peel.yml` is present, use **peel** with the same one-invocation and `--arg`-scoping rules as above (prefer a `peel` skill if the repo has one).
      - else use **docker compose** via the `Makefile` targets.
      - else the language-native runner (pytest / jest / go test …) the repo configures.
 3. **Capture output to a file** — test output regularly exceeds the Bash tool's output buffer and gets silently

@@ -27,17 +27,16 @@ changes by change type is the **altitude** of the acceptance criteria (domain la
 - If relevant information likely lives elsewhere (another repo, a ticket, a doc, a person), **prompt the user for a
   pointer** rather than guessing.
 - Use the `orchestration:request-clarification` skill to structure the questioning if helpful.
-- Reading code is for **grounding facts**, not for design: don't reason at the how-level (field names, function
-  names, internals) inside `spec.md` — ALWAYS translate everything into the right altitude per below.
+- Reading code is for **grounding facts**, not for design: don't reason at the how-level (field names, function names, internals) inside `spec.md` — translate everything into the right altitude per below.
 
-## Never drop a requirement — non-negotiable
+## Never drop a requirement
 Whatever the user gives you — a constraint, an acceptance criterion, a non-goal, or a whole detailed spec — must be
 **recorded** completely and explicitly in `spec.md`; **never dropped, merged away, generalized, or summarized into
 something vaguer.** Push for specific, testable conditions over vague outcomes. Be **complete in coverage** —
 terseness means tight wording, never fewer criteria. `spec.md` is the exhaustive, authoritative contract every later
 stage and the final review are validated against; a criterion you omit here silently never gets built or checked.
 
-## ALWAYS write at the right altitude
+## Write at the right altitude
 
 **Behavioral change** — write acceptance criteria at domain altitude, the same discipline as always:
 
