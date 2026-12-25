@@ -12,8 +12,8 @@ reference files:
 
 1. Resolve the active workflow from `state.json`. Read `state.json`, the epic `architecture.md` if present, and
    **this change's `spec.md`** (its whole contract — Why + Acceptance Criteria). Use the change in
-   `$ARGUMENTS`, else the lowest-`order` change whose `code-design` stage is `pending` (respect `depends_on`). If
-   the resolved change's `code-design` stage is already `"done"`, **stop**: this stage is complete and this command
+   `$ARGUMENTS`, else the lowest-`order` change whose `stages.design` is `pending` (respect `depends_on`). If
+   the resolved change's `stages.design` is already `"done"`, **stop**: this stage is complete and this command
    does not re-open it — tell the user any further design change now happens outside the workflow. Its
    `stages.propose` must be `done` (`spec.md` must exist) — if not, stop and tell the user to run
    `/workflow:propose` first. Also read the change's own `architecture.md` if present.
@@ -37,4 +37,4 @@ reference files:
    Present any findings to the user next to the design. This is advisory, not a gate: if a finding reveals a real
    problem, revise `code-design.md` (re-running the critic afterward if the revision was substantial); proceeding
    without addressing a finding is the user's call, not yours.
-6. Update `state.json` (change `stages["code-design"]="done"`, `currentStage="build"`).
+6. Update `state.json` (change `stages.design="done"`, `currentStage="build"`).

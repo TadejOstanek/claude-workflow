@@ -12,7 +12,7 @@ except Exception:
     sys.exit(0)
 title=d.get("title") or d.get("feature","?")
 stage=d.get("currentStage","?")
-nxt={"spec":"/workflow:spec","architecture":"/workflow:arch","design":"/workflow:design","build":"/workflow:build"}.get(stage,"/workflow:start")
+nxt={"propose":"/workflow:propose","architecture":"/workflow:arch","design":"/workflow:design","build":"/workflow:build"}.get(stage,"/workflow:start")
 print(f'[workflow] "{title}" — stage: {stage}. Resume with {nxt}.')
 PY
 done

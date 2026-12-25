@@ -14,9 +14,9 @@ plus its reference files:
 
 ## 1. Resolve the change + compute what's left (you have filesystem access — the loop does not)
 1. Find the active workflow under `.workflow/` from `state.json`. Pick the change from `$ARGUMENTS`, else the
-   lowest-`order` change whose `code-design` is `done` and whose later stages aren't all `done` (respect
+   lowest-`order` change whose `stages.design` is `done` and whose later stages aren't all `done` (respect
    `depends_on`; an `na` stage counts as satisfied here).
-   `code-design` and `stages.propose` must both be `done` — if not, stop and point the user to `/workflow:propose`
+   `stages.design` and `stages.propose` must both be `done` — if not, stop and point the user to `/workflow:propose`
    then `/workflow:design`. Note this change's `ticket`/`branch` (live on the change entry — see the
    state-and-layout reference above). The loop's agents always read `spec.md` directly from the phase dir — no
    path resolution needed here. (`$ARGUMENTS` may also carry a stage selection — see step 2.)

@@ -116,8 +116,8 @@ const PEEL_SCOPE = IS_PEEL && APP_DIR !== '.' ? `
 SCOPE: this change lives in \`${APP_DIR}\`. Add \`--arg ${APP_DIR}\` to the \`peel test\` invocation — never run a bare unscoped \`peel test\`. \`--arg\` is passed to ALL the -t targets at once, so a target that can't take that path (e.g. a JS tool for another tree) goes in a second invocation without \`--arg\`. If the diff clearly touches code outside \`${APP_DIR}\`, say so in your summary and widen the scope deliberately. State the exact command(s) you ran.` : ''
 
 const MIGRATE_NOTE = IS_PEEL
-  ? `\nMIGRATIONS: you own them, schema and data. Run migration commands through peel (\`peel makemigrations app=<app>\`, or \`peel shell ... -c "python manage.py makemigrations <app> --empty -n <name>"\` for data migrations — follow the repo's peel skill), never bare \`manage.py\` on the host. App: \`${APP_DIR}\`.`
-  : `\nMIGRATIONS: you own them, schema and data. Run the repo's own \`makemigrations\` (plain \`manage.py\` or its documented wrapper). App: \`${APP_DIR}\`.`
+  ? `\nMIGRATIONS: you own them, schema and data. Generate schema migrations through peel (\`peel makemigrations app=<app>\` — follow the repo's peel skill), never bare \`manage.py\` on the host. Write data migrations by hand. App: \`${APP_DIR}\`.`
+  : `\nMIGRATIONS: you own them, schema and data. Generate schema migrations with the repo's own \`makemigrations\` (plain \`manage.py\` or its documented wrapper). Write data migrations by hand. App: \`${APP_DIR}\`.`
 
 // ---------- result accumulator ----------
 const result = {
