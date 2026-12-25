@@ -37,9 +37,9 @@ See `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.m
 approach and the full epic planning procedure.
 
 ## ADRs (if warranted)
-If a decision made here is heavy enough to outlive this conversation, write the ADR directly, now, while the
-reasoning is fresh (ask the user where ADRs live if the repo has no convention yet). Most changes/epics need none —
-**under-write**. The ADR is the only permanent doc this workflow writes on its own;
+If a decision made here is heavy enough to outlive this conversation, write the ADR directly, now, while the reasoning is fresh (ask the user where ADRs live if the repo has no convention yet).
+Most changes/epics need none — **under-write**.
+The ADR is the only permanent doc this workflow writes on its own.
 
 ## Output: `architecture.md`
 Write to the epic's `.workflow/<feature>/architecture.md` (epic) or the change's

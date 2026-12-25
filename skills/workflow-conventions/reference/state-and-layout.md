@@ -72,8 +72,8 @@ breakdown + multiple changes).
   **never** run for this change — it is neither `pending` nor blocking: resume never picks it, and "all stages
   done" treats `na` as satisfied.
 - `propose` defaults to `"pending"` for every change.
-- `architecture` is the per-change data-model & structural-fit stage (`/workflow:arch` in single mode), run **after
-  `propose` and before `design`**. Default status when a change is first scoped: **single mode** → `"pending"`
+- `architecture` is the per-change data-model & structural-fit stage (`/workflow:arch` in single mode), run **after `propose` and before `design`**.
+  Default status when a change is first scoped: **single mode** → `"pending"`, **epic mode** → `"na"` (the epic's own architecture covers the data model; a change can opt back in by setting it to `pending` and running `/workflow:arch <change>`).
 - `models` is the change's editable model+effort per role — `{role: {model, effort?}}`, copied
   from `config/default-models.json` (all roles; the example above is truncated) when the change is first scoped.
   Hand-edit freely. See `reference/models.md`.

@@ -1,5 +1,9 @@
 # Spec: the `workflow` plugin (dogfooded validation contract)
 
+This is the original acceptance contract from the plugin's first build (June 2026).
+Some stages and files named below were later removed or renamed: the `documenter` and `qa-author` agents (the PR author now writes the QA section), the `spec` command (now `/workflow:propose`) and `OVERVIEW.md`.
+For current behavior, read `README.md`.
+
 This repo builds its own workflow plugin by following the workflow. This is the **Specification** stage output and
 the complete acceptance contract — every requirement from the original brief, captured. `[x]` = satisfied by the
 authored files (static); `[ ]` = needs the end-to-end runtime dry-run or is a confirmed deviation. Design/arch live

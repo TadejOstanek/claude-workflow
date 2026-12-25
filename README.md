@@ -36,9 +36,11 @@ via `/workflow:propose` (and gets its own per-change data-model pass only if it 
 
 ## Models (per change, editable)
 
-Every subagent role (`implementer`, `test-author`, `test-runner`, `reviewer`, `pr-author`, `design-critic`) runs on a model+effort. Defaults live in `config/default-models.json`. When a
-change is first scoped (`/workflow:start` for a single change, `/workflow:arch` per change for an epic), the defaults
-are **copied into the change's `state.json` as `models`** — edit it there to override any role for that one change.
+Every subagent role runs on a model and an optional effort.
+Defaults for `code` (`implementer`), `test` (`test-author`), `run` (`test-runner`), `review` (`reviewer`) and `pr` (`pr-author`) live in `config/default-models.json`.
+`design-critic` has no default and inherits the session's model; add a `design-critic` entry to `models` to force one.
+When a change is first scoped (`/workflow:start` for a single change, `/workflow:arch` per change for an epic), the defaults are **copied into the change's `state.json` as `models`**.
+Edit it there to override any role for that one change.
 
 ## Install (local / private)
 

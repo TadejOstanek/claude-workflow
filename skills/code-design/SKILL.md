@@ -34,10 +34,9 @@ is the last interactive stage — the user approves before the autonomous loop r
   the fact, not just the question — so the implementer and test-author don't each re-derive it empirically.
 
 ## ADRs (if warranted)
-If a decision here is heavy enough to outlive this change's memory — a real tradeoff between viable alternatives,
-not "the obvious way" — write an ADR directly, now, while the why is fresh (ask the user where ADRs live if the
-repo has no convention; use its template if one exists). **Under-write** — most changes need none. It's the only
-permanent doc this stage writes on its own;
+If a decision here is heavy enough to outlive this change's memory — a real tradeoff between viable alternatives, not "the obvious way" — write an ADR directly, now, while the why is fresh (ask the user where ADRs live if the repo has no convention; use its template if one exists).
+**Under-write** — most changes need none.
+It's the only permanent doc this stage writes on its own.
 
 ## Adversarial critique (default-on, skippable)
 Before the user approves, run the drafted `code-design.md` past the `workflow:design-critic` agent — an independent
