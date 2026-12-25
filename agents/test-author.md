@@ -1,6 +1,6 @@
 ---
 name: test-author
-description: Non-interactive workflow agent that writes the tests for a change from its code-design doc. Tests (and config) only — never application code. Runs on sonnet.
+description: Non-interactive workflow agent that writes the tests for a change from its code-design doc. Tests (and config) only — never application code.
 model: sonnet
 color: cyan
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill, mcp__codegraph

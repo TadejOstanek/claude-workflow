@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Non-interactive workflow agent that implements the application code for a change from its code-design doc. Code only — never tests. Runs on sonnet.
+description: Non-interactive workflow agent that implements the application code for a change from its code-design doc. Code only — never tests.
 model: sonnet
 color: green
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill, mcp__codegraph

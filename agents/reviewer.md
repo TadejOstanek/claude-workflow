@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Non-interactive workflow agent that reviews a change's implementation against spec/architecture/code-design for regressions and spec satisfaction, then commits on pass. Never edits code. Runs on opus.
+description: Non-interactive workflow agent that reviews a change's implementation against spec/architecture/code-design for regressions and spec satisfaction, then commits on pass. Never edits code.
 model: opus
 color: red
 tools: Read, Grep, Glob, Bash, Write, Agent, Skill, mcp__codegraph

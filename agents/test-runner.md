@@ -1,6 +1,6 @@
 ---
 name: test-runner
-description: Non-interactive workflow agent that runs the scoped tests and linters for a change and reports per-tool pass/fail. May make only trivial lint fixes. Runs on haiku.
+description: Non-interactive workflow agent that runs the scoped tests and linters for a change and reports per-tool pass/fail. May make only trivial lint fixes.
 model: haiku
 color: yellow
 tools: Bash, Read, Edit, Grep, Glob, Skill, mcp__codegraph

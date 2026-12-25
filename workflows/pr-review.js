@@ -137,7 +137,7 @@ if (findings.length) {
   log(`${survivors.length} finding(s) survived verification (${findings.length - survivors.length} refuted).`)
 }
 
-// ============ SYNTHESIS (opus — dedup near-duplicates + overall summary) ============
+// ============ SYNTHESIS (dedup near-duplicates + overall summary) ============
 let summary = survivors.length ? '' : 'No issues survived verification.'
 let kept = survivors
 if (survivors.length > 1) {

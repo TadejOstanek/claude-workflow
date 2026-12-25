@@ -1,6 +1,6 @@
 ---
 name: pr-author
-description: Non-interactive workflow agent that opens a DRAFT pull request using the repo template, authoring its own manual QA section. Runs on sonnet.
+description: Non-interactive workflow agent that opens a DRAFT pull request using the repo template, authoring its own manual QA section.
 model: sonnet
 color: white
 tools: Bash, Read, Grep, Glob, Write, mcp__codegraph

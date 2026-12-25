@@ -1,10 +1,10 @@
 export const meta = {
   name: 'workflow-autonomous-loop',
-  description: 'Autonomous tail of the dev workflow for one change: parallel implement+test → test/lint → opus review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
+  description: 'Autonomous tail of the dev workflow for one change: parallel implement+test → test/lint → review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
   phases: [
     { title: 'Build', detail: 'parallel implementer + test-author from the code design' },
-    { title: 'Test', detail: 'scoped test+lint (haiku); reconcile → re-run, bounded' },
-    { title: 'Review', detail: 'opus review of the diff; commits on pass; fix loop, bounded' },
+    { title: 'Test', detail: 'scoped test+lint; reconcile → re-run, bounded' },
+    { title: 'Review', detail: 'review of the diff; commits on pass; fix loop, bounded' },
     { title: 'PR', detail: 'draft pull request, including its own manual QA section' },
   ],
 }
@@ -151,7 +151,7 @@ if (todo('build') && !result.escalation) {
   if (failed) { escalate(failed.returnTo || 'code-design', failed.reason || 'build agent reported the design is not implementable'); }
 }
 
-// ============ TEST + LINT (haiku; bounded reconcile) ============
+// ============ TEST + LINT (bounded reconcile) ============
 let test = null
 if (todo('test-lint') && !result.escalation) {
   if (!TEST_CMD) {
@@ -194,7 +194,7 @@ if (todo('test-lint') && !result.escalation) {
   }
 }
 
-// ============ REVIEW (opus; commits on pass; bounded fix loop) ============
+// ============ REVIEW (commits on pass; bounded fix loop) ============
 let review = null
 if (todo('review') && !result.escalation) {
   phase('Review')
