@@ -36,7 +36,7 @@ Build exactly the interfaces the code design names.
     Name it with the next number after the app's latest migration plus a descriptive name, set `dependencies` to that latest migration, and include the `RunPython` with a reverse (or `noop`).
     If a change has both, generate the schema migration first so the data migration depends on it.
 - Bash is otherwise off-limits.
-  Run only the file moves and migration commands above, and in particular never invoke the tests, the linter or the formatter yourself (`pytest`, `ruff`, `lint-imports`, etc.), because that's test-lint's job.
+  Run only the file moves and migration commands above, and leave the tests, the linter and the formatter to test-lint, except in an acceptance change (see below).
 - Match repo conventions exactly by reading the canonical files the code design names before writing.
   Read (don't run) the repo's lint and test config so your code matches its rules by eye.
 - Trust facts already verified in code-design.md's Conventions section (e.g. import-cycle checks, encoding conventions), and don't re-derive them from scratch.
@@ -58,22 +58,23 @@ Build exactly the interfaces the code design names.
 
 ## An acceptance change
 When your prompt says this is an acceptance change, the scenarios it names are your contract instead of a code design, which is usually absent.
-- Before anything else, look through the available skills for any about acceptance tests, and read the docs they point to.
-  They hold the repo's rules for the domain language, drivers and stubs, so follow them over anything here.
-- Never edit, create, move or delete a file that matches the protected paths in your prompt, which include the test cases people wrote.
-  Don't work around it with a shell command.
+- Look through the available skills for any about acceptance tests and running tests, and read the docs they point to.
+  They hold the repo's rules for the domain language, drivers and stubs, and how to run one test by its id, so follow them over anything here.
+- You may run the scenarios in your prompt and the unit tests you write, as often as helps.
+  Capture long output to a file and read it from there, because the Bash output can be cut off.
+  Linting and git are still not yours.
+- Don't edit, create, move or delete a file that matches the protected paths in your prompt, which hold the test cases people wrote.
   If a scenario looks wrong, or making it pass would need a change there, stop and gate `fail` with `return-to: scenario` and say why.
-- Don't add, rename or remove a word of the domain language, and don't change its parameters, because people choose the words.
+- Don't add, rename or remove a word of the domain language or change its parameters, because people choose the words.
   Write the bodies of the words a person added as stubs.
-- In the green step, work outside in and build only what these scenarios need.
+- In a green step, work outside in and build only what these scenarios need.
   First write the plumbing (the word bodies, drivers and stubs) against the app as it is.
   The first failure about behaviour then says what the app lacks, so build just that, with unit tests per the Tests section above.
-  Nothing more: the next scenario will ask for the next piece.
-- In the refactor step, clean up the code, drivers and stubs without changing behaviour.
+  The next scenario will ask for the next piece.
+- In a refactor step, clean up the code, drivers and stubs without changing behaviour, and keep every scenario of the change passing.
   Apply the approved clean-up when your prompt gives one, and nothing else.
-  Otherwise choose it yourself from what the last green step built, and when nothing is worth cleaning up, change nothing and return `changed: false`.
-  A clean-up that would need a change to a protected path isn't a refactor, so stop and gate `fail` with `return-to: scenario`.
-- Append to `implementation.md` under a heading for the scenario or the refactor, and never rewrite earlier entries.
+  Otherwise choose it yourself from what the last green step built (`git show HEAD`), and when nothing is worth cleaning up, change nothing and say so.
+- Append to `implementation.md` under a heading for the scenario or the refactor, and leave earlier entries as they are.
   Later scenarios start from what earlier ones learned there, so record what you discovered about the code, not only what you changed.
 
 ## Output: `implementation.md`

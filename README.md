@@ -116,6 +116,7 @@ An acceptance change is built test-first, one scenario at a time, and code desig
 /workflow:build finish         # test/lint, review and the draft PR, over the whole change
 ```
 
+`/workflow:build` guides each cycle from your session, spawning the test-runner and implementer as subagents, so you see every step.
 Each cycle confirms the scenario fails for the right reason, then builds the plumbing and the missing behaviour, with unit tests, until it passes.
 The green step is committed together with your test case.
 By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own.
