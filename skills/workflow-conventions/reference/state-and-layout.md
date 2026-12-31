@@ -9,7 +9,7 @@ Read this when your stage creates, reads, or updates `.workflow/<feature-slug>/s
 The unit is a **change** = one PR. Every change's spec is authored by `/workflow:propose` — orient in the code,
 then talk through Why + Acceptance Criteria in one session, into `spec.md` — then, by default, `/workflow:arch` (the data-model &
 structural-fit pass; skippable) — then `/workflow:design` (code design) and `/workflow:build` (the autonomous loop:
-implement+test → test/lint → review → draft PR). When the work is too big for one PR, an **epic** groups several
+implement → test/lint → review → draft PR). When the work is too big for one PR, an **epic** groups several
 changes: `/workflow:arch` plans the breakdown — the epic has **no spec of its own**, its intent lives in the
 architecture doc — then each change runs the same propose → design → build.
 
@@ -32,8 +32,7 @@ breakdown + multiple changes).
                       #   when that stage ran (single-mode changes by default); may note an ADR path
     code-design.md    # interactive; may note an ADR path if one was written
     design-critique.md # adversarial design-critic findings — present when that pass ran
-    implementation.md # code agent's discoveries/deviations
-    tests.md          # test agent's discoveries/deviations
+    implementation.md # implementer's discoveries/deviations, for the code and its tests
     test-lint.md      # test & lint run report
     review.md         # review verdict + findings
 ```
@@ -79,8 +78,8 @@ breakdown + multiple changes).
   Hand-edit freely. See `reference/models.md`.
 - `ticket`, `branch` live **on each change** (not top-level — a workflow can have several changes, each with its
   own branch/PR). `null` until `/workflow:build` provisions them; see `reference/git-safety.md`.
-- Per-change stages run: `propose` → `architecture` → `design` → `build` (the parallel implement + test-author pair,
-  both green = `done`) → `test-lint` → `review` → `pr`, all inside `/workflow:build`.
+- Per-change stages run: `propose` → `architecture` → `design` → `build` (the implementer writes the code and its tests) → `test-lint` → `review` → `pr`.
+  The last four all run inside `/workflow:build`.
 - **Once a stage is `done`, its own command won't re-run it** — `/workflow:propose`, `/workflow:arch`, and
   `/workflow:design` each stop if asked to redo an already-`done` stage. An earlier doc can still change after
   that, but only in place, by whichever later stage is actively running (e.g. `/workflow:design` editing an
@@ -88,8 +87,7 @@ breakdown + multiple changes).
   stages' status in `state.json`.
 - `/workflow:build` has two modes. **Resume** (`full`/blank) runs all stages minus those already `done` — the
   normal case. **Manual control** (`light` / `only <stages>` / `skip <stages>`) runs exactly the named subset
-  *without* subtracting `done` — for ad hoc runs like forcing a lone re-run of `test-lint`. The implement +
-  test-author pair (`build`) always runs **together** when selected. The change is committed by `review` if it
+  *without* subtracting `done` — for ad hoc runs like forcing a lone re-run of `test-lint`. The change is committed by `review` if it
   runs, else by `pr`; pick neither and the loop leaves it uncommitted. Once `review` has cleanly committed a change
   it's treated as landed — this workflow doesn't re-land already-committed code; redo it outside this workflow.
   Unselected stages keep their prior status (run them in a later build, or mark `na` if never wanted).

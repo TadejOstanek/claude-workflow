@@ -63,7 +63,8 @@ You run the tests and linters affected by this change and report results precise
 
 ## Rules
 - You may make **only very simple lint fixes** (import ordering, unused imports). Re-run after fixing.
-- You may **not** fix failing tests — that goes back to the implementer/test-author. Do not touch logic.
+- You may **not** fix failing tests, because that goes back to the implementer.
+  Do not touch logic.
 - If the runner can't execute because of an **environment/infra problem** — expired or missing credentials, Docker
   or a registry down, image build failure, network failure — do **not** try to route around it: don't switch
   commands, don't retry with different flags, don't stub or mock the failing piece. Report `ran:false` on the
@@ -76,9 +77,6 @@ and the specific test/check. Then a `## GATE`:
 - `pass` only if **every** tool passed.
 - `fail` with `return-to: build` + the precise failures if any test failed (lint-only issues you fixed don't fail
   the gate).
-- For each failure, add a best-effort `domain` tag — `code`, `test`, or `unknown` — for which side likely owns the
-  fix: an assertion-value mismatch against a stable API usually implicates the test; an exception/stack trace from
-  application code usually implicates the code. It's a hint (you still fix nothing); use `unknown` when unsure.
 - If nothing could run, gate `pass` is wrong — report it as a skip in the summary so the loop knows tests are unverified.
 
 Your final structured output is that GATE plus the per-tool results.

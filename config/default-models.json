@@ -2,9 +2,6 @@
   "code": {
     "model": "sonnet"
   },
-  "test": {
-    "model": "sonnet"
-  },
   "run": {
     "model": "haiku"
   },

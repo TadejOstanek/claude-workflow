@@ -1,8 +1,8 @@
 export const meta = {
   name: 'workflow-autonomous-loop',
-  description: 'Autonomous tail of the dev workflow for one change: parallel implement+test → test/lint → review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
+  description: 'Autonomous tail of the dev workflow for one change: implement (code + tests) → test/lint → review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
   phases: [
-    { title: 'Build', detail: 'parallel implementer + test-author from the code design' },
+    { title: 'Build', detail: 'implementer writes the code and its tests from the code design' },
     { title: 'Test', detail: 'scoped test+lint; reconcile → re-run, bounded' },
     { title: 'Review', detail: 'review of the diff; commits on pass; fix loop, bounded' },
     { title: 'PR', detail: 'draft pull request, including its own manual QA section' },
@@ -62,10 +62,6 @@ const TEST_SCHEMA = {
         required: ['target', 'test', 'error'],
         properties: {
           target: { type: 'string' }, test: { type: 'string' }, error: { type: 'string' },
-          domain: {
-            type: 'string', enum: ['code', 'test', 'unknown'],
-            description: 'best-effort guess at which side owns the fix, NOT a verified fact — "unknown" is the safe default whenever signals are unclear or conflicting',
-          },
         },
       },
     },
@@ -126,29 +122,14 @@ const result = {
 }
 const escalate = (returnTo, reason) => { result.escalation = { returnTo, reason }; }
 
-// Decide which fixer(s) to spawn for a round of TEST_SCHEMA failures. Narrows to a single domain's fixer ONLY when
-// every failure in the round carries the same explicit 'code' or 'test' tag; any 'unknown' tag, any missing/absent
-// tag, or a mix of tags falls back to spawning both (today's behavior) — the safe default on any ambiguity.
-const fixDomains = (failures) => {
-  const tags = (failures || []).map((f) => (f && (f.domain === 'code' || f.domain === 'test')) ? f.domain : 'unknown')
-  if (tags.length && tags.every((d) => d === 'code')) return ['code']
-  if (tags.length && tags.every((d) => d === 'test')) return ['test']
-  return ['code', 'test']
-}
-
-// ============ BUILD (parallel implementer + test-author) ============
+// ============ BUILD (implementer: code + tests) ============
 if (todo('build') && !result.escalation) {
   phase('Build')
-  log(`${TITLE}: implementing code + tests in parallel`)
-  const [impl, tst] = await parallel([
-    () => agent(`${CTX}\nImplement the application CODE for this phase from ${PHASE_DIR}/code-design.md.${MIGRATE_NOTE}`,
-      { agentType: 'workflow:implementer', ...opt('code'), phase: 'Build', label: `code:${SCOPE}`, schema: GATE_SCHEMA }),
-    () => agent(`${CTX}\nWrite the TESTS for this phase from ${PHASE_DIR}/code-design.md (its Tests section).`,
-      { agentType: 'workflow:test-author', ...opt('test'), phase: 'Build', label: `tests:${SCOPE}`, schema: GATE_SCHEMA }),
-  ])
-  result.stageGates.build = { impl, tst }
-  const failed = [impl, tst].find((g) => g && g.gate === 'fail')
-  if (failed) { escalate(failed.returnTo || 'code-design', failed.reason || 'build agent reported the design is not implementable'); }
+  log(`${TITLE}: implementing code + tests`)
+  const impl = await agent(`${CTX}\nImplement this phase from ${PHASE_DIR}/code-design.md: the application code and the tests its Tests section lists.${MIGRATE_NOTE}`,
+    { agentType: 'workflow:implementer', ...opt('code'), phase: 'Build', label: `build:${SCOPE}`, schema: GATE_SCHEMA })
+  result.stageGates.build = impl
+  if (impl && impl.gate === 'fail') { escalate(impl.returnTo || 'code-design', impl.reason || 'implementer reported the design is not implementable'); }
 }
 
 // ============ TEST + LINT (bounded reconcile) ============
@@ -180,14 +161,9 @@ if (todo('test-lint') && !result.escalation) {
         escalate('build', `unresolved test failures after ${MAX} attempts: ${(test.failures || []).map((f) => f.test).join('; ') || test.summary}`)
         break
       }
-      // reconcile: re-run the build pair — only the fixer(s) whose domain test-runner confidently implicated;
-      // both (today's behavior) whenever attribution is mixed, unknown, or absent.
-      const fx = `${CTX}\nThe tests failed. Fix ONLY what's needed, faithful to ${PHASE_DIR}/code-design.md, within your domain. Then stop; the harness re-runs tests.\nFailures:\n${JSON.stringify(test.failures, null, 2)}`
-      const domains = fixDomains(test.failures)
-      const fixers = []
-      if (domains.includes('code')) fixers.push(() => agent(`${fx}\n(You are CODE — fix implementation bugs only.)`, { agentType: 'workflow:implementer', ...opt('code'), phase: 'Test', label: `fix-code #${i}:${SCOPE}`, schema: GATE_SCHEMA }))
-      if (domains.includes('test')) fixers.push(() => agent(`${fx}\n(You are TESTS — fix test bugs only.)`, { agentType: 'workflow:test-author', ...opt('test'), phase: 'Test', label: `fix-tests #${i}:${SCOPE}`, schema: GATE_SCHEMA }))
-      await parallel(fixers)
+      // reconcile: the implementer decides whether the code or the test is wrong, then the harness re-runs tests.
+      await agent(`${CTX}\nThe tests failed. Fix ONLY what's needed, faithful to ${PHASE_DIR}/code-design.md: the code if it's wrong, the test if the test is wrong. Then stop; the harness re-runs tests.\nFailures:\n${JSON.stringify(test.failures, null, 2)}`,
+        { agentType: 'workflow:implementer', ...opt('code'), phase: 'Test', label: `fix #${i}:${SCOPE}`, schema: GATE_SCHEMA })
     }
     result.testsVerified = !!(test && test.ran && test.passed)
     result.stageGates['test-lint'] = test
@@ -223,11 +199,8 @@ if (todo('review') && !result.escalation) {
       const t = await agent(`${CTX}\n${RERUN_INSTR} after the fix; write ${PHASE_DIR}/test-lint.md.${PEEL_NOTE}${PEEL_SCOPE}`,
         { agentType: 'workflow:test-runner', ...opt('run'), phase: 'Review', label: `re-test #${i}:${SCOPE}`, schema: TEST_SCHEMA })
       if (t && t.ran && !t.passed) {
-        const tDomains = fixDomains(t.failures)
-        const reFixers = []
-        if (tDomains.includes('code')) reFixers.push(() => agent(`${CTX}\nFix failing tests within your (CODE) domain.\n${JSON.stringify(t.failures, null, 2)}`, { agentType: 'workflow:implementer', ...opt('code'), phase: 'Review', label: `re-fix-code #${i}`, schema: GATE_SCHEMA }))
-        if (tDomains.includes('test')) reFixers.push(() => agent(`${CTX}\nFix failing tests within your (TESTS) domain.\n${JSON.stringify(t.failures, null, 2)}`, { agentType: 'workflow:test-author', ...opt('test'), phase: 'Review', label: `re-fix-tests #${i}`, schema: GATE_SCHEMA }))
-        await parallel(reFixers)
+        await agent(`${CTX}\nThe tests failed after the review fix. Fix the code or the test, whichever is wrong.\n${JSON.stringify(t.failures, null, 2)}`,
+          { agentType: 'workflow:implementer', ...opt('code'), phase: 'Review', label: `re-fix #${i}`, schema: GATE_SCHEMA })
       } else if (t && !t.ran) {
         const reason = t.summary || 'test runner could not execute during the post-review re-test (environment/infra issue)'
         log(`Re-test could not run — escalating: ${reason}`)

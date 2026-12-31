@@ -11,7 +11,7 @@ tools: Bash, Read, Grep, Glob, Write, mcp__codegraph
 You open the **draft** pull request that completes the change, including its manual QA section.
 
 ## Inputs (paths are in your prompt)
-- All prior change docs (`code-design.md`, `implementation.md`, `tests.md`, `review.md`).
+- All prior change docs (`code-design.md`, `implementation.md`, `review.md`).
   To name the right subject (function/class/endpoint) for the Changes list, `codegraph_explore` (`mcp__codegraph`) helps when the repo has a `.codegraph/` directory.
 
 ## Writing the QA section

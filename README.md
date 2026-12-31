@@ -15,7 +15,7 @@ that `/workflow:arch` breaks into several changes. Every change, technical or be
 | Propose | interactive | `/workflow:propose` | `spec.md` (Why + checkbox Acceptance Criteria) — one session, one phase: orient in the code, then talk it through; also seeds `references.md` |
 | Architectural design | interactive *(data model & fit; default-on, skippable)* | `/workflow:arch` | `architecture.md` (data-model & structural-fit decisions; an ADR too, if warranted) |
 | Code design | interactive (+ adversarial `design-critic` pass; default-on, skippable) | `/workflow:design` | `code-design.md` (interfaces + test behaviors; an ADR too, if warranted), `design-critique.md` |
-| Implement ‖ Test | auto (sonnet\*) | `implementer` ‖ `test-author` | code, tests |
+| Implement | auto (sonnet\*) | `implementer` | code and its tests |
 | Test & lint | auto (haiku\*) | `test-runner` | `test-lint.md` |
 | Review | auto (opus\*) | `reviewer` | `review.md` (+ commit) |
 | Pull request | auto (sonnet\*) | `pr-author` | draft PR incl. its own manual-QA section (link reported by `/workflow:build`) |
@@ -37,7 +37,7 @@ via `/workflow:propose` (and gets its own per-change data-model pass only if it 
 ## Models (per change, editable)
 
 Every subagent role runs on a model and an optional effort.
-Defaults for `code` (`implementer`), `test` (`test-author`), `run` (`test-runner`), `review` (`reviewer`) and `pr` (`pr-author`) live in `config/default-models.json`.
+Defaults for `code` (`implementer`), `run` (`test-runner`), `review` (`reviewer`) and `pr` (`pr-author`) live in `config/default-models.json`.
 `design-critic` has no default and inherits the session's model; add a `design-critic` entry to `models` to force one.
 When a change is first scoped (`/workflow:start` for a single change, `/workflow:arch` per change for an epic), the defaults are **copied into the change's `state.json` as `models`**.
 Edit it there to override any role for that one change.
@@ -80,8 +80,8 @@ Or add to `~/.claude/settings.json`:
 Each command re-reads `.workflow/`, so stages don't depend on session context. Run `/workflow:start` with no argument
 any time to see status and the next command.
 
-`/workflow:build` runs implement‖test together (when `build` is selected); `test-lint`, `review`, and `pr` are
-optional. **Resume** (`full`/blank) runs everything not yet `done`. `light`/`only`/`skip` are separate manual
+`/workflow:build` runs the implementer, which writes the code and its tests, when `build` is selected.
+`test-lint`, `review`, and `pr` are optional. **Resume** (`full`/blank) runs everything not yet `done`. `light`/`only`/`skip` are separate manual
 controls — they re-run exactly what you name even if it's already done, for ad hoc things like forcing a lone
 re-run of `test-lint`. Skip `review` and the change is left uncommitted (or `pr` commits it, rewriting the PR
 body).
@@ -143,7 +143,7 @@ Opening the PR itself is `/workflow:creating-pull-requests` — a generic, repo-
 ```
 .workflow/<feature>/                  # planning + execution state (this engine)
   state.json  architecture.md   # top-level architecture.md is epic-only (epic intent + change breakdown)
-  <NN>-<change>/  references.md  spec.md  architecture.md  code-design.md  design-critique.md  implementation.md  tests.md  test-lint.md  review.md
+  <NN>-<change>/  references.md  spec.md  architecture.md  code-design.md  design-critique.md  implementation.md  test-lint.md  review.md
                   # references.md = minimal append-only pointer list of relevant files/symbols, seeded by
                   #   propose, appended to by every later stage
                   # spec.md = this workflow's native spec of record — Why + checkbox Acceptance Criteria

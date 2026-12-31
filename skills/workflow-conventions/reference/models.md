@@ -2,7 +2,7 @@
 
 Read this when your command launches `workflows/autonomous-loop.js` or spawns `design-critic` from `/workflow:design`.
 
-Each subagent role (`code`, `test`, `run`, `review`, `pr`, `design-critic`) has a **model** and an optional **effort** (`low|medium|high|xhigh|max`; omit for the
+Each subagent role (`code`, `run`, `review`, `pr`, `design-critic`) has a **model** and an optional **effort** (`low|medium|high|xhigh|max`; omit for the
 session default).
 
 - **Defaults:** `${CLAUDE_PLUGIN_ROOT}/config/default-models.json`, shape `role → { model, effort? }`.
@@ -19,7 +19,7 @@ session default).
 Commands (not the Workflow scripts, which have no filesystem access) pass the roles a script needs as `args.models`;
 scripts read `A.models[role]` via `opt(role)`.
 
-- `/workflow:build` → `change.models` → `{code, test, run, review, pr}`
+- `/workflow:build` → `change.models` → `{code, run, review, pr}`
 - `/workflow:design` → `change.models["design-critic"].model` if present, else no override
 
 A new role needs an `opt('<role>')` call at its call site and an entry in `config/default-models.json`.

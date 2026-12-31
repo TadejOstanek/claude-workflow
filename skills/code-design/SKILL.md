@@ -1,12 +1,12 @@
 ---
 name: code-design
-description: Methodology for the workflow's Code Design stage — specify exact interfaces and test behaviors for a change so parallel implement/test agents can build it. Use when running /workflow:design.
+description: Methodology for the workflow's Code Design stage — specify exact interfaces and test behaviors for a change so the implementer can build it. Use when running /workflow:design.
 ---
 
 # Code design stage (per change)
 
-Goal: specify the **exact** code so the non-interactive implement + test agents can build it without guessing. This
-is the last interactive stage — the user approves before the autonomous loop runs.
+Goal: specify the **exact** code so the non-interactive implementer can build it without guessing.
+This is the last interactive stage — the user approves before the autonomous loop runs.
 
 ## Method
 - Read `references.md` (seeded by `propose`) — the running pointer list of files/symbols already known relevant.
@@ -31,7 +31,7 @@ is the last interactive stage — the user approves before the autonomous loop r
 - **Verify structural risk facts now, not later.** If the design newly couples modules that weren't already coupled
   (e.g. a new import between two files), check for an import cycle. If it introduces new parsing/encoding of
   external input, confirm the convention against a sibling file. Record the answer under **Conventions** below —
-  the fact, not just the question — so the implementer and test-author don't each re-derive it empirically.
+  the fact, not just the question — so the implementer doesn't re-derive it empirically.
 
 ## ADRs (if warranted)
 If a decision here is heavy enough to outlive this change's memory — a real tradeoff between viable alternatives, not "the obvious way" — write an ADR directly, now, while the why is fresh (ask the user where ADRs live if the repo has no convention; use its template if one exists).
@@ -46,10 +46,10 @@ not a gate — the `## GATE` reflects the user's approval, not the critic's verd
 design (re-running the critic if the revision was substantial) before approval.
 
 ## Output: `code-design.md`
-- **Interfaces** — exact methods/classes/functions, parameters, return shapes, and what each does. Mark file
-  ownership: which are CODE files vs TEST files.
+- The interfaces: exact methods, classes and functions, their parameters, return shapes, and what each does.
 - **Components** — core pieces and responsibilities.
-- **Tests** — functions/methods under test + the behaviors each must verify (the test agent's contract).
+- The tests: the functions and methods under test, and the behaviors each must verify.
+  The implementer writes its tests from this list.
 - **Acceptance-criteria coverage map** — one row per checkbox in `spec.md`'s Acceptance Criteria: criterion →
   the test behavior(s) covering it, or `not-unit-tested: <reason>` (e.g., manual QA, integration, pure UI). Every
   criterion must appear; none silently omitted. This map is the downstream agents' (and `review`'s) traceability

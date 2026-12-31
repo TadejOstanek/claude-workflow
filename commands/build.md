@@ -1,5 +1,5 @@
 ---
-description: Run the autonomous loop for a change — creates the branch, then implement+test always, then optional test/lint, review, draft PR. Launches a background Workflow; reports when it finishes.
+description: Run the autonomous loop for a change — creates the branch, then implement (code + tests) always, then optional test/lint, review, draft PR. Launches a background Workflow; reports when it finishes.
 argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: test-lint review pr
 ---
 
@@ -23,9 +23,8 @@ plus its reference files:
    **Resolving the change when blank:** in `single` mode default to the sole change **even when it's fully built**
    (manual control on an already-built change), so `/workflow:build only build` resolves with no change name. In
    `epic` mode a fully-built change won't be auto-picked (no pending later stages) — name it to rebuild.
-2. **Choose which stages to run.** The stages, in order, are `build` (the parallel implementer + test-author — they
-   always run **together**), then `test-lint`, `review`, `pr` (the PR stage authors its own manual-QA section —
-   there is no separate QA stage). Two modes, picked from `$ARGUMENTS`:
+2. **Choose which stages to run.** The stages, in order, are `build` (the implementer, writing the code and its tests), then `test-lint`, `review`, `pr`.
+   The PR stage authors its own manual-QA section, and there is no separate QA stage. Two modes, picked from `$ARGUMENTS`:
    - **Resume** (`full` or blank) — the normal case. Selected = all stages, then **subtract any already `done`** (a
      stage is done if `state.json` says `done` **or** its output file has a `## GATE` of `status: pass`; `pr` is
      done if a draft PR exists via `gh pr view`).
@@ -59,7 +58,7 @@ plus its reference files:
      record `ticket`, `branch` on this change in `state.json`.
 
    Once safe, the loop's git/test/PR commands run in `workdir`.
-5. **Models:** take `code`/`test`/`run`/`review`/`pr` from `change.models` in `state.json` as `models` for step 2.
+5. **Models:** take `code`/`run`/`review`/`pr` from `change.models` in `state.json` as `models` for step 2.
 
 ## 2. Launch the loop (async — then end your turn)
 Call the **Workflow** tool with `name: "workflow:workflow-autonomous-loop"` and `args` (keep the arg keys exactly —
@@ -73,7 +72,7 @@ the loop reads them):
   "baseRef": "main", "appDir": "<dir or .>",
   "testCmd": "<detected or null>", "isPeel": <bool>,
   "pendingStages": ["..."],
-  "models": { "code": {"model": "...", "effort": "..."}, "test": {...}, "run": {...}, "review": {...}, "pr": {...} }
+  "models": { "code": {"model": "...", "effort": "..."}, "run": {...}, "review": {...}, "pr": {...} }
 }
 ```
 **Only after the Workflow call returns a task ID** (a failed or interrupted launch must leave `state.json`
@@ -83,7 +82,7 @@ a task notification.
 
 ## 3. When the loop finishes (you'll be notified) — verify, don't trust
 Read the loop's returned result, then **confirm against disk**: for each stage that ran, read its output file
-(`implementation.md`, `tests.md`, `test-lint.md`, `review.md`) and mark the stage `done` only if its
+(`implementation.md`, `test-lint.md`, `review.md`) and mark the stage `done` only if its
 `## GATE` is `status: pass`; otherwise `failed`. The draft PR link comes from the loop result (no file). Update
 `state.json` accordingly.
 Report to the user: tests green / skipped, review committed?, draft PR url, open non-critical findings. If the
