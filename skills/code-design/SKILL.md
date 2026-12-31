@@ -14,7 +14,7 @@ This is the last interactive stage; the user approves before the autonomous loop
 - Treat the data-model and structural-fit decisions in `architecture.md` as given; this stage specifies interfaces and tests, it doesn't re-model.
   If a data-model question is still open, or the chosen architecture turns out not to be feasible in the code, stop and send the user back to `/workflow:arch` with what you learned.
 - Follow existing repo conventions, preferring target conventions over deprecated ones, and framework defaults unless the repo says otherwise.
-  Use `codegraph_explore` (`mcp__codegraph`) when available, `orchestration:lookup` for targeted pattern checks and `orchestration:investigate` for broader understanding.
+  Use `codegraph_explore` (`mcp__codegraph`) when available.
 - Design for change: favour deep modules (small interface, real functionality) over a large interface for little behaviour.
 - Plan tests for public behaviour, not private internals (unless an internal is complex enough to warrant it; ask the user).
   Aim for behaviour coverage, not code coverage, and skip trivial tests.

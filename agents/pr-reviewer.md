@@ -21,7 +21,7 @@ Return findings for the dimension your prompt names:
 
 - correctness: logic errors, edge cases, error handling, null and boundary cases, API misuse, migration correctness, invariants and data integrity.
 - conventions: repo conventions (name the canonical file you compared against), any `CLAUDE.md` in the touched dirs, naming, structure, dead or duplicated code.
-  For patterns not visible in sibling files, use the pattern-discovery tools (`orchestration:lookup`/`investigate` via `Skill`, or `codegraph_explore` via `mcp__codegraph` when the repo has a `.codegraph/` directory; an `Explore` agent only if neither fits) rather than guessing.
+  For patterns not visible in sibling files, use the pattern-discovery tools (`codegraph_explore` via `mcp__codegraph` when the repo has a `.codegraph/` directory; an `Explore` agent otherwise) rather than guessing.
 - concurrency: races, locking, transaction boundaries, atomicity, idempotency, migration ordering and back-compat.
   Leave plain logic bugs to the correctness dimension.
 

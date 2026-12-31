@@ -20,7 +20,7 @@ Read `workflow:workflow-conventions` for the GATE format, plus its reference fil
    - `done`: use its `architecture.md` as the decided data model.
      If it turns out to be wrong mid-design, confirm the correction with the user and edit `architecture.md` in place; `/workflow:arch` won't re-run.
    - `na`: proceed, but if a data-model or structural question turns out to need deciding, stop and send the user to `/workflow:arch <change>` (its first pass, not a re-run).
-3. Run the stage interactively per the skill, using `orchestration:lookup` or `orchestration:investigate` to discover conventions.
+3. Run the stage interactively per the skill.
 4. Write `.workflow/<feature>/<change>/code-design.md`, with checkboxes and a `## GATE`.
 5. Ask the user whether to run the `workflow:design-critic` agent against the draft (default yes; skip only for a trivial or low-risk change).
    If `change.models["design-critic"]` exists, spawn it with that `model` override, otherwise with no override (it keeps `model: inherit`); effort isn't settable for this agent.

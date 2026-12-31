@@ -12,12 +12,11 @@ It runs for every change, technical or behavioural; the change type sets the alt
 ## Method
 - Orient first.
   Read `references.md` if it exists; otherwise this stage seeds it.
-  Find the files and symbols this change touches with `codegraph_explore` (`mcp__codegraph`) when the repo has a `.codegraph/` directory, else `orchestration:lookup`/`investigate` or grep.
+  Find the files and symbols this change touches with `codegraph_explore` (`mcp__codegraph`) when the repo has a `.codegraph/` directory, else grep.
   Read repo documentation (README, docs/, specs/, other markdown) for business context.
 - Record every relevant file or symbol in `references.md` as you go, so later stages don't re-discover the same code.
 - Then discuss the Why and the Acceptance Criteria with the user together.
   Ask until the goal and business context are clear, and challenge assumptions where the stated need and the real need may differ.
-  `orchestration:request-clarification` can help structure the questioning.
 - If relevant information likely lives elsewhere (another repo, a ticket, a doc, a person), ask the user for a pointer rather than guessing.
 - Code is for grounding facts, not design: keep field names, function names and internals out of `spec.md`.
 

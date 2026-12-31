@@ -147,5 +147,5 @@ See the `workflow-conventions` skill for the full contract.
 - Bundled workflows are launched by registered name (`workflow:workflow-autonomous-loop`, `workflow:pr-review`).
 - This repo dogfoods its own process — see `.workflow/build-workflow-plugin/spec.md` for the original acceptance
   contract.
-- All workflow agents can invoke `Skill` (target-repo skills, plus `orchestration:lookup`/`investigate`) and
+- All workflow agents can invoke `Skill` (target-repo skills) and
   `codegraph_explore` if a `codegraph` MCP server is configured — both degrade to a no-op where unavailable.

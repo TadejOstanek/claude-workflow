@@ -29,7 +29,7 @@ Pressure-test:
 - Right-sizing: is it over-engineered for the stated Why (a large interface for little behaviour), or under-engineered (missing an edge case the spec implies)?
 - Feasibility: any red flag against the real code that the interactive session likely missed?
 
-For a pattern not visible in the sibling files or the Conventions section, use `orchestration:lookup`/`investigate` via `Skill`, or `codegraph_explore` via `mcp__codegraph` when the repo has a `.codegraph/` directory, and an `Explore` agent only if neither fits.
+For a pattern not visible in the sibling files or the Conventions section, use `codegraph_explore` via `mcp__codegraph` when the repo has a `.codegraph/` directory, and an `Explore` agent otherwise.
 
 ## Output: `design-critique.md`
 Write `.workflow/<feature>/<change>/design-critique.md` with your findings (every severity, per `workflow:review-standards`), or a one-line "no findings" if clean.

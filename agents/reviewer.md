@@ -32,7 +32,7 @@ For an acceptance change there is usually no coverage map.
 Check instead that every scenario in `spec.md` is checked and passes, and that everything the change does maps to a scenario, or to a unit test when no user can reach it.
 Look through the available skills for any about reviewing acceptance tests, and apply them to the test cases, domain language, drivers and stubs.
 
-When a convention isn't visible in the diff, sibling files or the code design's Conventions section, look it up (`orchestration:lookup` or `investigate` via `Skill`, or `codegraph_explore` when the repo has a `.codegraph/` directory) rather than guessing.
+When a convention isn't visible in the diff, sibling files or the code design's Conventions section, look it up (`codegraph_explore` when the repo has a `.codegraph/` directory) rather than guessing.
 
 ## Decision
 - Clean, meaning no critical findings: commit the change with a short message that says why and no Claude attribution, then gate `pass`.

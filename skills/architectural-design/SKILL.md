@@ -14,7 +14,7 @@ There are two shapes:
   Its input is the workflow `title`/description, since there is no epic spec file.
 
 ## Method
-- Read `references.md` and `spec.md`, the code, and any architecture or practice docs in the repo; `orchestration:investigate` helps with codebase understanding.
+- Read `references.md` and `spec.md`, the code, and any architecture or practice docs in the repo.
   Append newly found files and symbols to `references.md`, tagged `(architecture)`, without rewriting or pruning another stage's lines.
 - Understand the business processes currently modelled and the delta this work introduces.
 - Scrutinise the data model: store or compute a field, extend an existing model or add a new one.
