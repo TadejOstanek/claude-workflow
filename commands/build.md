@@ -1,6 +1,6 @@
 ---
 description: Run the autonomous loop for a change — creates the branch, then implement (code + tests) always, then optional test/lint, review, draft PR. Launches a background Workflow; reports when it finishes.
-argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: test-lint review pr
+argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: test-lint review pr. Acceptance change: [test ids | all] [auto] | refactor | finish
 ---
 
 # /workflow:build
@@ -12,9 +12,11 @@ plus its reference files:
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` — the per-role model+effort defaults and per-change `models`
 
+If the resolved change's `spec` is `acceptance`, skip sections 1–3 and follow "An acceptance change" at the end instead.
+
 ## 1. Resolve the change + compute what's left (you have filesystem access — the loop does not)
 1. Find the active workflow under `.workflow/` from `state.json`. Pick the change from `$ARGUMENTS`, else the
-   lowest-`order` change whose `stages.design` is `done` and whose later stages aren't all `done` (respect
+   lowest-`order` change whose `stages.design` is `done` (or `na`, for an `acceptance` change) and whose later stages aren't all `done` (respect
    `depends_on`; an `na` stage counts as satisfied here).
    `stages.design` and `stages.propose` must both be `done` — if not, stop and point the user to `/workflow:propose`
    then `/workflow:design`. Note this change's `ticket`/`branch` (live on the change entry — see the
@@ -97,3 +99,88 @@ themselves.
   `/workflow:design` or `/workflow:arch`.
 - If tests were **skipped** (runner unavailable), remind the user to run them before merging.
 Do not edit code yourself — corrections always go back through the loop.
+
+## An acceptance change
+An acceptance change is built one red → green → refactor cycle at a time, and it opens no PR until the user runs `/workflow:build finish`.
+You run the cycle from this session.
+Each step runs in the background as the `workflow:workflow-atdd-cycle` Workflow, and after each step you check the protected paths and commit yourself, because the Workflow can't run git.
+
+### A. Resolve
+1. Resolve the change as in section 1 step 1, except that `stages.design` may be `done` or `na`, and only `stages.propose` must be `done`.
+2. Read `spec.md`'s Scenarios list and pick what to do from `$ARGUMENTS`:
+   - blank: the first unchecked scenario that has a test id;
+   - one or more test ids, or `all`: those, or every unchecked scenario with a test id, one cycle each, in list order;
+   - `refactor`: only a refactor step (D) on top of the latest commit;
+   - `finish`: section F.
+   If no unchecked scenario has a test id, tell the user the next step is to write a test case, with `/workflow:propose` to brainstorm it, and stop.
+3. The refactor mode is `auto` when `$ARGUMENTS` has `auto`, else the change's `refactor` field in `state.json`, which defaults to `propose`.
+
+### B. Prepare (once per invocation)
+1. Resolve the test runner, `appDir`, `workdir` and `models` as in section 1 steps 3–5.
+2. Provision or verify the branch as in section 1 step 4.
+   The working tree may hold the user's uncommitted test cases and domain-language stubs for these scenarios, so the clean-tree check doesn't count them.
+   Show the user any other uncommitted file and let them decide before you go on.
+3. Find the protected paths.
+   Read `permissions.deny` in the repo's `.claude/settings.json` and `.claude/settings.local.json`, take the patterns of every `Edit(...)` and `Write(...)` rule, and turn each into a git pathspec `:(glob)<pattern>`.
+   If there are none, tell the user that nothing will check that the test cases stay untouched, and ask whether to go on.
+4. Snapshot the protected paths, and keep the output for the checks below.
+   Take a new snapshot after every commit you make, because a commit changes what the command compares against.
+   ```bash
+   { git -C <workdir> diff HEAD -- <pathspecs>; git -C <workdir> ls-files -o --exclude-standard -z -- <pathspecs> | xargs -0 shasum; } | shasum
+   ```
+
+### C. Green
+1. Call the **Workflow** tool with `name: "workflow:workflow-atdd-cycle"` and `args`:
+   ```json
+   {
+     "step": "green", "title": "<feature + change title>",
+     "featureDir": "<abs .workflow/<feature>/>", "phaseDir": "<abs change folder>",
+     "workdir": "<abs repo root>", "appDir": "<dir or .>",
+     "testCmd": "<detected>", "isPeel": <bool>,
+     "scenarios": ["<this cycle's test id>"],
+     "allScenarios": ["<every test id in spec.md's Scenarios>"],
+     "protectedPaths": ["<pathspecs>"],
+     "models": { "code": {...}, "run": {...} }
+   }
+   ```
+   Once it returns a task ID, set `stages.build` to `in_progress`, tell the user the green step is running, and end your turn.
+2. When it finishes, act on the result:
+   - `stop: "already-green"`: the scenario passed before anything was built, so it proves nothing yet.
+     Tell the user, commit nothing, and stop.
+   - `stop: "wrong-failure"`: it failed for a reason other than a missing word or behaviour.
+     Show the summary and stop.
+   - An `escalation` with `returnTo: "scenario"` means the scenario looks wrong or would need a change a person must make.
+     Show the reason and let the user decide.
+     `returnTo: "test-lint"` means the tests couldn't run, so describe the environment problem.
+     For any other escalation, show what failed.
+     In every case, commit nothing and stop.
+   - `green: true`: run the snapshot command again.
+     If its output differs from the latest snapshot, a protected path changed, so commit nothing, show the user `git diff HEAD -- <pathspecs>`, and stop.
+     Otherwise commit: stage this change's files, meaning the code, its tests, the drivers and stubs, and the user's test case and domain-language stubs.
+     Never stage `.workflow/` or unrelated edits, and check `git status` first.
+     Write a message that says why, in terms of what the scenario does for the user, and follow the user's own instructions on commit attribution.
+     Then take a new snapshot, tick the scenario in `spec.md`, and go to D.
+
+### D. Refactor
+1. In `auto` mode, launch the Workflow as in C.1 with `"step": "refactor"` and no `refactorPlan`.
+2. In `propose` mode, read `git show HEAD` and the newest entry in `implementation.md`, then propose the clean-up in your reply.
+   List each item with why it's worth doing, or say that nothing is worth cleaning up.
+   Ask the user to approve it, change it, skip it, or let the refactor step choose for itself.
+   Launch the Workflow with `"step": "refactor"` and the agreed list as `refactorPlan`, or with no `refactorPlan` if they chose that option.
+   If they skip it, go to E.
+3. When it finishes: on an `escalation`, handle it as in C.2.
+   With `changed: false`, there's nothing to commit.
+   With `green: true`, run the snapshot check as in C.2, then commit the clean-up on its own, with a message that says why it was cleaned up, and take a new snapshot.
+
+### E. Next
+If more scenarios were picked in A.2, start the next cycle at C.
+Otherwise report what was built and committed, and name the next step: write the next test case (with `/workflow:propose` to brainstorm it), or `/workflow:build finish` once every scenario of the change is in.
+
+### F. Finish
+1. Every scenario in `spec.md` should be checked and have a test id.
+   If some aren't, list them and ask whether to finish anyway.
+2. Set `stages.build` to `done`.
+3. Resolve the remaining stages as in section 1 step 2's resume mode, out of `test-lint`, `review` and `pr`.
+4. Note `git -C <workdir> rev-parse HEAD`, then launch the loop as in section 2 with those `pendingStages`, plus `"specKind": "acceptance"`, `"allScenarios"` and `"protectedPaths"`, and handle its result as in section 3.
+5. When it finishes, run `git -C <workdir> diff <noted sha> -- <pathspecs>` and `git -C <workdir> ls-files -o --exclude-standard -- <pathspecs>`, which also catch changes the review committed.
+   If either prints anything, the review's fixes touched a test case, so tell the user plainly, with the diff, before anything else.

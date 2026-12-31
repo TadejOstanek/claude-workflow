@@ -23,6 +23,10 @@ const BASE_REF = A.baseRef || 'main'
 const APP_DIR = A.appDir || '.'
 const TEST_CMD = A.testCmd || null
 const IS_PEEL = A.isPeel === true || (TEST_CMD || '').startsWith('peel')
+// An acceptance change arrives here only for /workflow:build finish: its cycles already built and committed it.
+const IS_ACCEPTANCE = A.specKind === 'acceptance'
+const ALL_SCENARIOS = Array.isArray(A.allScenarios) ? A.allScenarios : []
+const PROTECTED = Array.isArray(A.protectedPaths) ? A.protectedPaths : []
 
 // Stages still to do (command computed this from state.json + on-disk GATEs). Empty/absent → run all.
 const PENDING = Array.isArray(A.pendingStages) ? A.pendingStages : null
@@ -95,9 +99,14 @@ const PR_SCHEMA = {
 }
 
 // ---------- shared prompt context ----------
+const SPEC_LINE = IS_ACCEPTANCE
+  ? `Spec:        the human-written acceptance tests listed in ${PHASE_DIR}/spec.md's Scenarios — the spec of record. This is an ACCEPTANCE change, built and committed scenario by scenario; it may have no code-design.md.
+Scenarios:   ${ALL_SCENARIOS.join(', ') || '(see spec.md)'}
+Protected paths (never edit, create, move or delete anything matching them): ${PROTECTED.length ? PROTECTED.join(', ') : '(none found — still never edit a test case file)'}`
+  : `Spec:        ${PHASE_DIR}/spec.md  (Why + checkbox Acceptance Criteria — the contract this change must satisfy)`
 const CTX = `Workflow change "${TITLE}" (scope: ${SCOPE}).
 Epic arch:   ${FEATURE_DIR}/architecture.md  (epic mode only; may be absent)
-Spec:        ${PHASE_DIR}/spec.md  (Why + checkbox Acceptance Criteria — the contract this change must satisfy)
+${SPEC_LINE}
 Change docs: ${PHASE_DIR}/  (this change's spec.md + code-design.md + an optional architecture.md)
 Working dir: ${WORKDIR}  — run ALL shell/git/test/gh commands here (use \`git -C ${WORKDIR}\` or cd first).
 Read your role's agent instructions; read only what you need. Write your output file in ${PHASE_DIR}/ and end it
@@ -143,7 +152,8 @@ if (todo('test-lint') && !result.escalation) {
     const RUN_INSTR = IS_PEEL
       ? 'This repo uses peel. Decide which peel targets apply to this change (test framework + linters for the changed languages only) and run them together in ONE `peel test -t ...` invocation — never call peel once per tool.'
       : `Run \`${TEST_CMD}\` (plus this repo's linters)`
-    const RUN = `${CTX}\n${RUN_INSTR} for this change and write ${PHASE_DIR}/test-lint.md.${PEEL_NOTE}${PEEL_SCOPE}\nReport every real failure precisely (target + test + error).`
+    const SCENARIO_RUN = IS_ACCEPTANCE ? ' Include every acceptance scenario of this change, by its test id.' : ''
+    const RUN = `${CTX}\n${RUN_INSTR} for this change${SCENARIO_RUN} and write ${PHASE_DIR}/test-lint.md.${PEEL_NOTE}${PEEL_SCOPE}\nReport every real failure precisely (target + test + error).`
     const MAX = 2
     for (let i = 1; i <= MAX; i++) {
       test = await agent(RUN, { agentType: 'workflow:test-runner', ...opt('run'), phase: 'Test', label: `test #${i}:${SCOPE}`, schema: TEST_SCHEMA })
@@ -174,7 +184,11 @@ if (todo('test-lint') && !result.escalation) {
 let review = null
 if (todo('review') && !result.escalation) {
   phase('Review')
-  const RUN = `${CTX}\nStrict senior review. Inspect \`git -C ${WORKDIR} diff ${BASE_REF} -- ${APP_DIR}\` plus new untracked files. Judge: (1) no regressions/bugs, (2) every spec.md + code-design acceptance criterion met. Write ${PHASE_DIR}/review.md. If clean, COMMIT the change (stage only this change's files — the code/test/doc files, including any ADR noted in code-design.md/architecture.md — never \`.workflow/\`, never unrelated edits). If a fix is a design decision, set escalate=true.`
+  const JUDGE = IS_ACCEPTANCE
+    ? '(2) every scenario in spec.md is checked and passes, and everything the change does maps to a scenario or to a unit test when no user can reach it. Look through the available skills for any about reviewing acceptance tests, and apply them to the test cases, domain language, drivers and stubs.'
+    : '(2) every spec.md + code-design acceptance criterion met.'
+  const ALREADY = IS_ACCEPTANCE ? ' The cycles already committed their work, so commit only what is still uncommitted, and if nothing is, set committed=true.' : ''
+  const RUN = `${CTX}\nStrict senior review. Inspect \`git -C ${WORKDIR} diff ${BASE_REF} -- ${APP_DIR}\` plus new untracked files. Judge: (1) no regressions/bugs, ${JUDGE}${ALREADY} Write ${PHASE_DIR}/review.md. If clean, COMMIT the change (stage only this change's files — the code/test/doc files, including any ADR noted in code-design.md/architecture.md — never \`.workflow/\`, never unrelated edits). If a fix is a design decision, set escalate=true.`
   // After a fix round, re-check ONLY the fixed findings instead of a full re-review — the first pass already
   // derived the acceptance-criteria coverage map, and the harness already re-runs tests below.
   const verifyRun = (crits) => `${CTX}\nFocused re-check, not a full review: a fix was applied for the CRITICAL findings below. Re-inspect only the touched files/lines in \`git -C ${WORKDIR} diff ${BASE_REF} -- ${APP_DIR}\` to confirm each is actually resolved and the fix didn't introduce an obvious new critical nearby. Do not re-derive the full acceptance-criteria coverage map — the first pass already did that. Write ${PHASE_DIR}/review.md. If resolved, COMMIT the change (stage only this change's files — the code/test/doc files, including any ADR noted in code-design.md/architecture.md — never \`.workflow/\`, never unrelated edits). If a fix is a design decision, set escalate=true.\nFindings to verify:\n${JSON.stringify(crits, null, 2)}`

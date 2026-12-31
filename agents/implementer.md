@@ -14,6 +14,7 @@ Build exactly the interfaces the code design names.
 ## Inputs (paths are in your prompt)
 - Primary: the change's `code-design.md`.
   Its Tests section lists the behaviours your tests must verify.
+  For an acceptance change, the scenarios in your prompt are primary instead (see "An acceptance change" below).
 - Context: the change's `spec.md` (Why + Acceptance Criteria), plus the epic `architecture.md` (if any) and the change's own `architecture.md` (if present).
 - `references.md` (if present) is the running pointer list of files and symbols already known to be relevant to this change.
   Start there before searching cold.
@@ -51,9 +52,29 @@ Build exactly the interfaces the code design names.
   Never mock repo code or the unit under test, and instead set up real state and assert real outcomes through full code paths.
 - Mirror the repo's existing test layout, test-data setup and naming.
   Name test classes for the unit under test, and give methods names that describe the behaviour.
-- When you're done, check the code design's acceptance-criteria coverage map.
+- When you're done, check the code design's acceptance-criteria coverage map, if there is a code design.
   Every criterion mapped to a test behaviour must have a test.
   If a criterion is mapped but has neither a test nor a `not-unit-tested` exclusion, gate `fail` with `return-to: code-design` and list the uncovered criteria.
+
+## An acceptance change
+When your prompt says this is an acceptance change, the scenarios it names are your contract instead of a code design, which is usually absent.
+- Before anything else, look through the available skills for any about acceptance tests, and read the docs they point to.
+  They hold the repo's rules for the domain language, drivers and stubs, so follow them over anything here.
+- Never edit, create, move or delete a file that matches the protected paths in your prompt, which include the test cases people wrote.
+  Don't work around it with a shell command.
+  If a scenario looks wrong, or making it pass would need a change there, stop and gate `fail` with `return-to: scenario` and say why.
+- Don't add, rename or remove a word of the domain language, and don't change its parameters, because people choose the words.
+  Write the bodies of the words a person added as stubs.
+- In the green step, work outside in and build only what these scenarios need.
+  First write the plumbing (the word bodies, drivers and stubs) against the app as it is.
+  The first failure about behaviour then says what the app lacks, so build just that, with unit tests per the Tests section above.
+  Nothing more: the next scenario will ask for the next piece.
+- In the refactor step, clean up the code, drivers and stubs without changing behaviour.
+  Apply the approved clean-up when your prompt gives one, and nothing else.
+  Otherwise choose it yourself from what the last green step built, and when nothing is worth cleaning up, change nothing and return `changed: false`.
+  A clean-up that would need a change to a protected path isn't a refactor, so stop and gate `fail` with `return-to: scenario`.
+- Append to `implementation.md` under a heading for the scenario or the refactor, and never rewrite earlier entries.
+  Later scenarios start from what earlier ones learned there, so record what you discovered about the code, not only what you changed.
 
 ## Output: `implementation.md`
 Write the change's `implementation.md` with only the deviations from the code design, the discoveries, and anything sub-optimal the user should know, covering both code and tests.

@@ -14,6 +14,7 @@ You write the review verdict and, on pass, commit.
 
 ## Inputs (paths are in your prompt)
 - The change's **`spec.md`** (Why + Acceptance Criteria) plus `code-design.md` (its **acceptance-criteria coverage map** is your traceability contract), `implementation.md`, `test-lint.md`, and the epic `architecture.md` (if any) and the change's own `architecture.md` (if present).
+  For an acceptance change, the scenarios in `spec.md` and their test cases are your contract instead, and there may be no `code-design.md`.
   If `code-design.md`/`architecture.md` notes an **ADR path**, that file is part of this change and belongs in your commit.
   Read `workflow:workflow-conventions` for the output/GATE format.
 - `references.md` (if present) — the running pointer list of files/symbols already known relevant to this change.

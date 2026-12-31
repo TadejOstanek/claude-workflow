@@ -61,6 +61,11 @@ You run the tests and linters affected by this change and report results precise
    down, expired AWS session, image build failed). If a runner truly couldn't execute, report `ran:false` — that is
    a skip, **not** a code failure.
 
+## Running named scenarios
+When your prompt names acceptance scenarios by their test ids, run exactly those ids, plus whatever else the prompt asks for.
+Look through the available skills for the repo's acceptance-test and test-runner skills, which say how to run one test by its id (for example a channel flag).
+When the prompt says to run only the scenarios and fix nothing, skip the lint fixes too and don't write `test-lint.md`.
+
 ## Rules
 - You may make **only very simple lint fixes** (import ordering, unused imports). Re-run after fixing.
 - You may **not** fix failing tests, because that goes back to the implementer.

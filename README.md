@@ -97,6 +97,32 @@ confirmation. There's no separate redo command and nothing else gets invalidated
 Once `review` has cleanly committed the code, treat the change as landed — a one-way street; any further fix
 belongs outside this workflow.
 
+## Acceptance changes
+
+A change is specified in one of two ways, chosen per change as its `spec` in `state.json`, and an epic can mix both.
+A `doc` change is specified by `spec.md`'s acceptance criteria and built in one go, as described above.
+It's for work with no behaviour a user can observe, such as a refactor or plumbing, and for repos without acceptance tests.
+An `acceptance` change is specified by acceptance tests that people write, in a repo that has an acceptance-test suite.
+The workflow finds the repo's own acceptance-test skills and follows them, and never edits a test case.
+
+An acceptance change is built test-first, one scenario at a time, and code design is skipped by default because most of the design is discovered along the way.
+
+```
+/workflow:propose              # brainstorm the scenarios and domain words; you write the test cases
+/workflow:build                # one red → green → refactor cycle for the next unchecked scenario
+/workflow:build <test ids>|all #   …or several cycles, one after another
+/workflow:build auto           #   …and refactor without asking first
+/workflow:build refactor       # another refactor step on top of the latest commit
+/workflow:build finish         # test/lint, review and the draft PR, over the whole change
+```
+
+Each cycle confirms the scenario fails for the right reason, then builds the plumbing and the missing behaviour, with unit tests, until it passes.
+The green step is committed together with your test case.
+By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own.
+Set `"refactor": "auto"` on the change to stop being asked.
+`/workflow:build` reads the repo's deny rules for edits, and before every commit it checks that no file under them changed.
+Run `/workflow:propose` again to plan the next scenario, and `/workflow:build finish` when the change is complete, which is the only time a PR opens.
+
 ## Reviewing a PR (standalone)
 
 Separate from the change pipeline, `/workflow:review-pr <PR link or number>` reviews **any** GitHub PR — typically a

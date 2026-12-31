@@ -82,6 +82,12 @@ breakdown + multiple changes).
 - `propose` defaults to `"pending"` for every change.
 - `design` defaults to `"pending"` for a `doc` change and to `"na"` for an `acceptance` change, because an acceptance change discovers most of its design while it iterates.
   Set it back to `pending` to run `/workflow:design` for an acceptance change anyway.
+- `refactor` (acceptance changes only) is `propose` or `auto`, and a missing value means `propose`.
+  With `propose`, `/workflow:build` proposes each refactor and waits for the user's approval, and with `auto` it refactors without asking.
+  `/workflow:build auto` overrides it for one run.
+- For an acceptance change, `build` stays `in_progress` while `/workflow:build` runs one red → green → refactor cycle per scenario, committing each green and each refactor.
+  `spec.md`'s checked Scenarios record which ones are built.
+  `/workflow:build finish` sets `build` to `done` and runs `test-lint`, `review` and `pr` over the whole change, so the draft PR opens only when the user asks.
 - `architecture` is the per-change data-model & structural-fit stage (`/workflow:arch` in single mode), run **after `propose` and before `design`**.
   Default status when a change is first scoped: **single mode** → `"pending"`, **epic mode** → `"na"` (the epic's own architecture covers the data model; a change can opt back in by setting it to `pending` and running `/workflow:arch <change>`).
 - `models` is the change's editable model+effort per role — `{role: {model, effort?}}`, copied

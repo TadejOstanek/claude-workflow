@@ -15,6 +15,7 @@ an existing one (a rebuild):
 - **Right branch.** The checkout must currently be on `main` (before this change's branch exists) or on this
   change's own `branch` (once it does) — never a *different* branch, which usually means another in-progress
   change owns the checkout right now.
+For an acceptance change, the user's uncommitted test cases and domain-language stubs for the scenarios being built don't count against a clean tree, because a person writes them before the cycle that builds them.
 If either check fails, **stop and ask the user** — tell them what's currently checked out and what this change
 needs, and let them resolve it (commit/stash their other work, switch branches) before continuing. Never route
 around this by creating a worktree or silently switching over foreign work — pausing for the user's explicit call
