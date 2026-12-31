@@ -29,6 +29,21 @@ changes by change type is the **altitude** of the acceptance criteria (domain la
 - Use the `orchestration:request-clarification` skill to structure the questioning if helpful.
 - Reading code is for **grounding facts**, not for design: don't reason at the how-level (field names, function names, internals) inside `spec.md` — translate everything into the right altitude per below.
 
+## An `acceptance` change
+When the change's `spec` is `acceptance`, the spec is the acceptance tests people write, and this stage helps them write those tests.
+Orient and talk through the Why as above, then work on the scenarios with the user.
+- Before talking about scenarios, look through the available skills for any about acceptance tests, and read whatever docs they point to.
+  They hold this repo's rules for test cases and the domain language, and what you may and may not write, so follow them over anything here.
+- People write the test cases, and you never write or edit a test case file.
+  Brainstorm in the reply instead: which scenarios the change needs, what each one is about, and which words of the domain language they could use.
+- Start from what the user wants to achieve and what the system should then do, in their words.
+  When a draft scenario describes the screen instead (a button, a click, what a page lists), point it out and ask what the user is trying to do.
+- Add each scenario you agree on to `spec.md`'s Scenarios list, without a test id at first.
+  When the user has written a test case, add its id to the entry, after checking that the test exists.
+- A requirement that no user can reach doesn't belong in a scenario.
+  Tell the user, and record it in the Why as something unit tests will cover, so it isn't dropped.
+- The stage can be run again on the same change to plan and add more scenarios, because the user may build one scenario before writing the next.
+
 ## Never drop a requirement
 Whatever the user gives you — a constraint, an acceptance criterion, a non-goal, or a whole detailed spec — must be
 **recorded** completely and explicitly in `spec.md`; **never dropped, merged away, generalized, or summarized into
@@ -105,3 +120,4 @@ another stage's lines.
 
 ## Done when
 `spec.md` and `references.md` both exist.
+For an `acceptance` change, `spec.md` also needs at least one scenario whose test case exists.
