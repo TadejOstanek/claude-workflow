@@ -1,6 +1,6 @@
 ---
 description: Build a change. A doc change runs the background loop (implement with tests, test/lint, review, draft PR); an acceptance change runs red → green → refactor cycles in this session.
-argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: build test-lint review pr. Acceptance change: [test ids | all] | refactor | finish
+argument-hint: [change slug]. Acceptance change: [test ids | all] | refactor | finish
 ---
 
 # /workflow:build
@@ -19,15 +19,9 @@ The loop has no filesystem access, so you work all of this out before launching 
 1. Find the active workflow under `.workflow/` from `state.json`.
    Pick the change from `$ARGUMENTS`, else the lowest-`order` change whose `stages.propose` and `stages.design` are `done` and whose later stages aren't all `done`, respecting `depends_on`, where an `na` stage counts as satisfied.
    If propose or design isn't done, point the user to `/workflow:propose` or `/workflow:design` and stop.
-   In `single` mode a blank argument picks the sole change even when it's fully built, so `/workflow:build only build` works without a name.
-   In `epic` mode name a fully-built change to rebuild it.
-2. Choose which stages to run, out of `build` (the implementer, writing the code and its tests), `test-lint`, `review` and `pr`, in that order.
-   - Resume (`full` or blank) is the normal case: all stages, minus those already done.
-     A stage is done when `state.json` says so or its output file has a `## GATE` with `status: pass`, and `pr` is done when `gh pr view` finds a draft PR.
-   - Manual control (`light`, `only <stages>`, `skip <stages>`) runs exactly that selection, without subtracting done stages and even if an earlier stage isn't built.
-     `light` is just `build`.
-
-   Pass the selection to the loop as `pendingStages`.
+2. The stages to run are those of `build` (the implementer, writing the code and its tests), `test-lint`, `review` and `pr` that are neither `done` nor `na` in `state.json`, in that order.
+   Pass them to the loop as `pendingStages`.
+   The user steers a run by editing `state.json`: `pending` re-runs a stage, and `na` skips it.
    `review` commits when it runs, otherwise `pr` commits, and with neither the changes stay uncommitted for the user.
    Once `review` has committed a change, redo work outside this workflow rather than landing it again through it.
 3. Detect the test runner per the test-runner-detection reference, as a concrete `testCmd` (`peel test` stands in for peel), and set `isPeel` when it's peel.
@@ -132,7 +126,7 @@ Otherwise report what was built and committed, and name the next step: write the
 1. Every scenario in `spec.md` should be checked and have a test id.
    If some aren't, list them and ask whether to finish anyway.
 2. Set `stages.build` to `done`.
-3. Resolve the remaining stages as in section 1 step 2's resume mode, out of `test-lint`, `review` and `pr`.
+3. Resolve the remaining stages as in section 1 step 2, out of `test-lint`, `review` and `pr`.
 4. Note `git -C <workdir> rev-parse HEAD`, then launch the loop as in section 2 with those `pendingStages`, plus `"specKind": "acceptance"`, `"allScenarios"` and `"protectedPaths"`, and handle its result as in section 3.
 5. When it finishes, run `git -C <workdir> diff <noted sha> -- <pathspecs>` and `git -C <workdir> ls-files -o --exclude-standard -- <pathspecs>`, which also catch what the review committed.
    If either prints anything, the review's fixes touched a test case, so tell the user before anything else, with the diff.

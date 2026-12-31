@@ -65,13 +65,12 @@ A doc change:
 /workflow:propose              # spec.md: why and acceptance criteria
 /workflow:arch                 # data model and structural fit (skip if there's none)
 /workflow:design               # interfaces and tests → code-design.md
-/workflow:build                # the background loop, resuming past stages already done
-/workflow:build light          #   …or just implement, leaving the result uncommitted
-/workflow:build only|skip <stages>  # run exactly the named stages, even ones already done
+/workflow:build                # the background loop, running every stage not yet done
 ```
 
 The loop runs in the background (watch it with `/workflows`), loops on test and review failures, and escalates to you only when a decision is needed.
 `review` commits when it runs, otherwise `pr` does.
+To re-run a stage, set it back to `pending` in `state.json`, and to skip one, set it to `na`; with `review` and `pr` both skipped, the change stays uncommitted.
 
 For an epic, run `/workflow:arch` right after start to break it into changes, then the stages above per change.
 
