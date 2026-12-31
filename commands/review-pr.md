@@ -5,34 +5,36 @@ argument-hint: <PR link or number> [--comment]
 
 # /workflow:review-pr
 
-Review a coworker's pull request with special attention to whether the code actually satisfies its spec — assembled
-from any doc/markdown files the PR changed, its PR description, and anything you paste in from the story — plus
-full correctness / conventions / concurrency review. This is **standalone** — it does **not** touch `.workflow/`
-state, and it is **read-only**: the only thing it ever writes is an optional PR comment. It launches the Workflow
-tool (`workflows/pr-review.js`) synchronously — you get the report back in this turn.
+Review a coworker's pull request for correctness, conventions and concurrency, with special attention to whether the code satisfies its spec.
+The spec is assembled from any doc or markdown files the PR changed, its description, and anything the user pastes from the story.
+This is standalone and doesn't touch `.workflow/` state.
+It is read-only: the only thing it may write is a PR comment, and only with `--comment`.
+It runs the Workflow tool (`workflows/pr-review.js`) synchronously, so the report comes back in this turn.
 
 Input: `$ARGUMENTS`
 
 ## 1. Parse arguments
-- The PR: a number (`123`), or a URL (`https://github.com/<owner>/<repo>/pull/123` → parse owner/repo/number). If a
-  URL names a different repo than the current one, pass it to `gh` with `--repo <owner>/<repo>`.
-- `--comment` (boolean): when present, post the findings back to the PR. **Without it, never post anything.**
-- `--model <model>` (optional): run every review agent on this model (e.g. `sonnet`) instead of your session's.
-  Without it they all inherit the session's model.
-- Anything else → print usage and stop.
+
+- The PR: a number (`123`) or a URL (`https://github.com/<owner>/<repo>/pull/123`).
+  If the URL names a different repo than the current one, pass `--repo <owner>/<repo>` to `gh`.
+- `--comment`: post the findings back to the PR.
+- `--model <model>` (optional): run every review agent on this model (e.g. `sonnet`) instead of the session's.
+- Anything else: print usage and stop.
 
 ## 2. Resolve the PR (read-only `gh`)
+
 ```bash
 gh pr view <ref> [--repo <owner/repo>] --json number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,headRepositoryOwner,author,body
 ```
-Capture: `prNumber`, `title`, `url`, `baseRef` (= `baseRefName` — **use this, never assume `main`**), `headSha`
-(= `headRefOid` — needed for `--comment` permalinks), `repo` (owner/repo of the base), and `prBody` (= `body` —
-one of the spec sources in step 4). If the PR can't be resolved, stop with the error. A human asked for this
-review, so be permissive: do **not** skip drafts or "trivial" PRs; if the PR is closed/merged, note it and proceed.
+
+Capture `prNumber`, `title`, `url`, `baseRef` (= `baseRefName`; don't assume `main`), `headSha` (= `headRefOid`, for `--comment` permalinks), `repo` (owner/repo of the base), and `prBody` (= `body`).
+If the PR can't be resolved, stop with the error.
+A human asked for this review, so don't skip drafts or trivial PRs; if it's closed or merged, note it and proceed.
 
 ## 3. Check out the PR into an isolated worktree
-This gives the review agents the PR's files as browsable local code (Read/Grep/Glob + optional tests) **without
-disturbing your current branch or working tree**. Do it in the current repo:
+
+This gives the review agents the PR's files locally without disturbing the current branch or working tree.
+
 ```bash
 REPO_ROOT=$(git rev-parse --show-toplevel)
 WT="$REPO_ROOT/.claude/worktrees/pr-review-<prNumber>"
@@ -41,32 +43,26 @@ git worktree add --detach "$WT" "<baseRef>"
 git -C "$WT" fetch origin "pull/<prNumber>/head"            # resolves on origin even for fork PRs
 git -C "$WT" checkout FETCH_HEAD
 ```
-**Cleanup is mandatory on every exit path** (success, no findings, or error) — run it in step 8. If `git worktree
-add` fails (e.g. path exists), pick a `mktemp -d` path instead.
+
+If `git worktree add` fails, use a `mktemp -d` path instead.
+Step 8 removes the worktree on every exit path.
 
 ## 4. Assemble the spec (inside the worktree)
-- **Changed files (three-dot — the PR's changeset, matching GitHub):**
-  ```bash
-  git -C "$WT" diff --name-only "<baseRef>...HEAD"
-  ```
-- **Spec docs** — every changed `*.md` file is a candidate spec source (README, `docs/**`, `specs/**`,
-  wherever — no shape/format detection, any markdown file the PR touched counts). Collect their
-  absolute paths as `specDocs`; `spec-auditor` reads them itself.
-- **PR description** — `prBody`, captured in step 2 (may be empty).
-- **Ask the user**: "Do you have the acceptance criteria / spec from the story for this PR? Paste it in, or say no
-  to skip." Capture whatever they give as `userSpec` (`null` if they decline). Always ask this, once, regardless
-  of what `specDocs`/`prBody` turned up — the story often has detail neither the diff nor the PR description
-  carries.
-- The spec dimension runs if **any** of `specDocs`, `prBody`, `userSpec` is non-empty. All empty ⇒ the spec
-  dimension is simply skipped (report says N/A).
-- **Test command (best-effort, optional):** detect it per the test-runner-detection heuristic
-  (`${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`), scanning the worktree;
-  if none, pass `null`. Pass it through; the finders run it
-  only if they can. Don't block on it.
+
+- List the changed files with the three-dot diff, which matches GitHub: `git -C "$WT" diff --name-only "<baseRef>...HEAD"`.
+- Every changed `*.md` file counts as a spec source; collect their absolute paths as `specDocs`.
+  `spec-auditor` reads them itself.
+- `prBody` from step 2 is another source (may be empty).
+- Ask the user once, whatever the other sources turned up: "Do you have the acceptance criteria / spec from the story for this PR? Paste it in, or say no to skip."
+  Capture the answer as `userSpec` (`null` if they decline).
+- The spec dimension runs if any of `specDocs`, `prBody`, `userSpec` is non-empty, and is reported N/A otherwise.
+- Optionally detect a test command per `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`, scanning the worktree, or pass `null`.
+  Don't block on it.
 
 ## 5. Launch the Workflow (synchronous)
-Call the **Workflow** tool with `name: "workflow:pr-review"`,
-`run_in_background: false`, and `args` (keep the keys exactly — the script reads them):
+
+Call the Workflow tool with `name: "workflow:pr-review"`, `run_in_background: false`, and these `args` (the script reads these exact keys):
+
 ```json
 {
   "prNumber": <number>, "title": "<title>", "url": "<url>",
@@ -77,32 +73,32 @@ Call the **Workflow** tool with `name: "workflow:pr-review"`,
   "model": "<--model value or null>"
 }
 ```
-The script fans out finders → adversarial verify → dedup, and returns the review result (see its `return`).
+
+The script runs finders, adversarial verification and dedup, and returns the review result (see its `return`).
 
 ## 6. Print the terminal report (always)
-From the returned result, print a concise markdown report:
-- A header: PR title + url; whether the **spec dimension ran** (and against what: N doc(s), the PR description,
-  and/or user-provided text) or was **N/A**; whether tests were available.
-- **Verdict:** `clean` (no unresolved critical) or "N critical issue(s)".
-- Findings ranked by severity (the result is already sorted). Per finding: `[severity]` `file:line` — `title`, then
-  the `detail`. Prefix `possible:` for any finding flagged `possible` (a PLAUSIBLE that was demoted below critical).
-  For spec findings, name the `criterion`.
-- If no findings survived: say so plainly.
+
+- A header with the PR title and url, whether the spec dimension ran (and against what: N docs, the PR description, user-provided text) or was N/A, and whether tests were available.
+- The verdict: `clean` (no unresolved critical) or "N critical issue(s)".
+- Findings in the order returned (already sorted by severity).
+  Per finding: `[severity]` `file:line` — `title`, then the `detail`.
+  Prefix `possible:` for findings flagged `possible`, and name the `criterion` for spec findings.
+- If no findings survived, say so.
 
 ## 7. If `--comment`: post to the PR
-Post **one** comment (mirror the house PR-review format) with `gh pr comment <prNumber> [--repo <owner/repo>] --body <body>`:
+
+Post one comment with `gh pr comment <prNumber> [--repo <owner/repo>] --body <body>`, in the house PR-review format:
+
 - Heading `### Code review`, then `Found N issue(s):` (or `No issues found.`).
-- Each issue: `- **[severity]** <title> — <detail>` with a permalink built from the captured head SHA:
-  `https://github.com/<repo>/blob/<headSha>/<file>#L<line>` (add `-L<endLine>` when it differs). Spec findings cite
-  the criterion.
-- Consider posting only findings at **`major` or above** to avoid nit-spam on a coworker's PR (mention in the
-  terminal report if you filtered any out).
+- Each issue: `- **[severity]** <title> — <detail>` with a permalink from the head SHA, `https://github.com/<repo>/blob/<headSha>/<file>#L<line>` (add `-L<endLine>` when it differs).
+  Spec findings cite the criterion.
+- Consider posting only `major` and above to avoid nit-spam, and mention in the terminal report if you filtered any out.
 - Footer: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-Never post without `--comment`.
 
 ## 8. Tear down the worktree (always)
+
 ```bash
 git worktree remove --force "$WT" 2>/dev/null || true
 ```
-Run this whether the review passed, found issues, or errored. It never touches your current branch or working tree.
-Then confirm to the user the worktree is gone (`git worktree list` shows no `pr-review-*`).
+
+Run this whether the review passed, found issues or errored, then confirm to the user that `git worktree list` shows no `pr-review-*`.

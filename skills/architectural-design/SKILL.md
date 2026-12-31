@@ -5,55 +5,45 @@ description: Methodology for the workflow's Architectural Design stage — decid
 
 # Architectural design stage
 
-Goal: agree **how** the work fits the existing codebase — structure and, above all, the **data model** — before any
-code-level design (no function/class names here; that's `/workflow:design`). Runs in two shapes:
-- **Single change** (`mode:"single"`): scrutinize the data model + structural fit for this **one** change, after
-  its why/what are defined (`/workflow:propose`) and before `/workflow:design`. No change breakdown.
-- **Epic** (`mode:"epic"`): the epic planning stage, run first. Same data-model + fit method, **plus** it captures
-  the epic intent (there is no epic spec) and breaks the work into **changes** (each = one PR).
+Goal: agree how the work fits the existing codebase, its structure and above all its data model, before code-level design (function and class names belong to `/workflow:design`).
+`/workflow:arch` picks one of two shapes:
+- Single change (`mode:"single"`): the data model and structural fit for one change, after `/workflow:propose` and before `/workflow:design`, with no change breakdown.
+  Its input is the change's `spec.md`.
+- Epic (`mode:"epic"`): run first, with the same method, plus it captures the epic intent and breaks the work into changes (one PR each).
+  Its input is the workflow `title`/description, since there is no epic spec file.
 
-`/workflow:arch` resolves the mode and applies the right shape.
-
-## Method (both shapes) — data model & structural fit
-- Read `references.md` (seeded by `propose`) and `spec.md` — the running pointer list and the Why + Acceptance
-  Criteria this change must satisfy. Read the **code** and any **architecture/practice docs** in the repo; use
-  `orchestration:investigate` for codebase understanding rather than grepping file-by-file. As you find more
-  relevant files/symbols, append them to `references.md`, tagged `(architecture)` — never rewrite or prune another
-  stage's lines.
-- Understand the currently modelled business processes and the **delta** this work introduces.
-- Scrutinize the **data model**: store vs. compute a field? extend an existing model vs. add a new one? Cover all
-  stored state — DB, cache, in-memory, browser. "No data-model change" is a valid conclusion — but reach it
-  **explicitly**, don't leave the model unexamined.
-- Respect existing architecture and conventions; where **target/desired** conventions exist, prioritize them over
-  existing-but-deprecated patterns.
-- Challenge the user's assumptions. Surface the big and small fit decisions — for each, **recommend** an option and
-  say why, then get the user's call.
-- **Pressure-test** the chosen design against the real code when complexity warrants.
-- Input differs by shape: a **single** change's why/what is its `spec.md`; an **epic**'s intent is the workflow
-  `title`/description (there is **no** epic spec file).
+## Method
+- Read `references.md` and `spec.md`, the code, and any architecture or practice docs in the repo; `orchestration:investigate` helps with codebase understanding.
+  Append newly found files and symbols to `references.md`, tagged `(architecture)`, without rewriting or pruning another stage's lines.
+- Understand the business processes currently modelled and the delta this work introduces.
+- Scrutinise the data model: store or compute a field, extend an existing model or add a new one.
+  Cover all stored state: DB, cache, in-memory, browser.
+  "No data-model change" is a valid conclusion, but reach it explicitly.
+- Respect existing architecture and conventions, and where target conventions exist, prefer them over deprecated patterns.
+- Challenge the user's assumptions.
+  For each fit decision, big or small, recommend an option with a reason, then get the user's call.
+- Pressure-test the chosen design against the real code when complexity warrants.
 
 ## Change breakdown (epic only)
-See `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.md` for the change-breakdown
-approach and the full epic planning procedure.
+See `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.md`.
 
-## ADRs (if warranted)
-If a decision made here is heavy enough to outlive this conversation, write the ADR directly, now, while the reasoning is fresh (ask the user where ADRs live if the repo has no convention yet).
-Most changes/epics need none — **under-write**.
-The ADR is the only permanent doc this workflow writes on its own.
+## ADRs
+If a decision is heavy enough to outlive this conversation, write the ADR now, while the reasoning is fresh (ask the user where ADRs live if the repo has no convention).
+Most changes and epics need none.
+It's the only permanent doc this workflow writes on its own.
 
 ## Output: `architecture.md`
-Write to the epic's `.workflow/<feature>/architecture.md` (epic) or the change's
-`.workflow/<feature>/<NN>-<slug>/architecture.md` (single). Include:
-- **Data-model modifications** — every kind of stored state (or an explicit "none").
-- How the work fits; **all parts to modify** (flows, views/controllers, templates, modules).
+Write to `.workflow/<feature>/architecture.md` for an epic or `.workflow/<feature>/<NN>-<slug>/architecture.md` for a single change.
+Include:
+- Data-model modifications for every kind of stored state, or an explicit "none".
+- How the work fits, and all parts to modify (flows, views/controllers, templates, modules).
 - Hard decisions taken and why.
-- Architectural patterns the code design + implementation must follow.
-- ADR path, if one was written (see above). Omit otherwise.
-- **Epic only:** see `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.md` for what to
-  additionally include (epic intent + change breakdown).
-Concise prose and plain bullets — no checkboxes here. End with the standard `## GATE`.
+- Architectural patterns the code design and implementation must follow.
+- The ADR path, if one was written.
+- For an epic, the extra content listed in `epic-planning.md`.
+
+Use concise prose and plain bullets, no checkboxes, and end with the standard `## GATE`.
 
 ## Done when
-User agrees the approach. Then:
-- **Single change:** run `/workflow:design` (the data model is now decided input).
-- **Epic:** see `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.md`'s "Next steps".
+The user agrees the approach.
+A single change then goes to `/workflow:design`; for an epic see "Next steps" in `epic-planning.md`.

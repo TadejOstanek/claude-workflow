@@ -5,36 +5,26 @@ argument-hint: [change slug] — blank to use the next change needing design
 
 # /workflow:design
 
-Apply the `workflow:code-design` skill. Read `workflow:workflow-conventions` for the GATE format, plus its
-reference files:
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md` — file layout + `state.json` schema
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` — `design-critic`'s model
+Apply the `workflow:code-design` skill.
+Read `workflow:workflow-conventions` for the GATE format, plus its reference files:
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md` for the file layout and `state.json` schema
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` for `design-critic`'s model
 
-1. Resolve the active workflow from `state.json`. Read `state.json`, the epic `architecture.md` if present, and
-   **this change's `spec.md`** (its whole contract — Why + Acceptance Criteria). Use the change in
-   `$ARGUMENTS`, else the lowest-`order` change whose `stages.design` is `pending` (respect `depends_on`). If
-   the resolved change's `stages.design` is already `"done"`, **stop**: this stage is complete and this command
-   does not re-open it — tell the user any further design change now happens outside the workflow. Its
-   `stages.propose` must be `done` (`spec.md` must exist) — if not, stop and tell the user to run
-   `/workflow:propose` first. Also read the change's own `architecture.md` if present.
-2. **Data model must be decided first.** Check this change's `stages.architecture`:
-   - **`pending`** — the data-model & structural-fit pass hasn't run. **Stop** and tell the user to run
-     `/workflow:arch` first; that stage owns the data model, and `code-design` treats it as decided input.
-   - **`done`** — you already read the change's `architecture.md` in step 1; use it as the decided data model. If
-     mid-design it turns out to be wrong, don't send the user to `/workflow:arch` (it's done and won't re-run) —
-     confirm the correction with the user, then edit `architecture.md` in place yourself.
-   - **`na`** — skipped (no data-model dimension for this change). Proceed — but if you discover mid-design that a
-     data-model or structural question actually needs deciding, **stop and send the user to `/workflow:arch
-     <change>`** (its first pass, not a re-run).
-3. Run the stage interactively per the skill — exact interfaces, components, test behaviors, discovered conventions
-   (use `orchestration:lookup`/`orchestration:investigate` for the conventions discovery).
-4. Write `.workflow/<feature>/<change>/code-design.md` (interfaces, components, tests, conventions; checkboxes + `## GATE`).
-5. **Adversarial critique — default-on, skippable.** Ask the user whether to run the `workflow:design-critic` agent
-   against the drafted `code-design.md` (default: yes; skip only for a trivial/low-risk change). If run, resolve
-   its model per the models reference above: if `change.models["design-critic"]` exists, spawn the agent with that
-   `model` override; if none (the default), spawn it with no override (it keeps `model: inherit`). Effort isn't settable for this agent. Spawn it with this change's `code-design.md`, `architecture.md` (if any), and `spec.md` —
-   it writes `.workflow/<feature>/<change>/design-critique.md` and returns findings.
-   Present any findings to the user next to the design. This is advisory, not a gate: if a finding reveals a real
-   problem, revise `code-design.md` (re-running the critic afterward if the revision was substantial); proceeding
-   without addressing a finding is the user's call, not yours.
-6. Update `state.json` (change `stages.design="done"`, `currentStage="build"`).
+1. Resolve the active workflow from `state.json`.
+   Use the change in `$ARGUMENTS`, else the lowest-`order` change whose `stages.design` is `pending` (respect `depends_on`).
+   If its `stages.design` is already `"done"`, stop and tell the user any further design change happens outside the workflow.
+   Its `stages.propose` must be `done` (`spec.md` exists); if not, stop and tell the user to run `/workflow:propose` first.
+   Read the change's `spec.md`, its `architecture.md` and the epic `architecture.md` if present.
+2. Check this change's `stages.architecture`:
+   - `pending`: stop and tell the user to run `/workflow:arch` first, because that stage owns the data model.
+   - `done`: use its `architecture.md` as the decided data model.
+     If it turns out to be wrong mid-design, confirm the correction with the user and edit `architecture.md` in place; `/workflow:arch` won't re-run.
+   - `na`: proceed, but if a data-model or structural question turns out to need deciding, stop and send the user to `/workflow:arch <change>` (its first pass, not a re-run).
+3. Run the stage interactively per the skill, using `orchestration:lookup` or `orchestration:investigate` to discover conventions.
+4. Write `.workflow/<feature>/<change>/code-design.md`, with checkboxes and a `## GATE`.
+5. Ask the user whether to run the `workflow:design-critic` agent against the draft (default yes; skip only for a trivial or low-risk change).
+   If `change.models["design-critic"]` exists, spawn it with that `model` override, otherwise with no override (it keeps `model: inherit`); effort isn't settable for this agent.
+   Give it this change's `code-design.md`, `architecture.md` (if any) and `spec.md`; it writes `.workflow/<feature>/<change>/design-critique.md` and returns findings.
+   Present the findings next to the design.
+   The critique is advisory: if a finding reveals a real problem, revise `code-design.md` (re-running the critic if the revision was substantial), and proceeding without addressing a finding is the user's call.
+6. Update `state.json`: this change's `stages.design="done"` and `currentStage="build"`.

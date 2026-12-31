@@ -1,25 +1,22 @@
 # Models (reference)
 
-Read this when your command launches `workflows/autonomous-loop.js` or spawns `design-critic` from `/workflow:design`.
+Read this when your command launches `workflows/autonomous-loop.js`, spawns workflow agents itself (`/workflow:build` for an acceptance change), or spawns `design-critic` from `/workflow:design`.
 
-Each subagent role (`code`, `run`, `review`, `pr`, `design-critic`) has a **model** and an optional **effort** (`low|medium|high|xhigh|max`; omit for the
-session default).
+Each subagent role (`code`, `run`, `review`, `pr`, `design-critic`) has a model and an optional effort (`low|medium|high|xhigh|max`), where no effort means the session default.
 
-- **Defaults:** `${CLAUDE_PLUGIN_ROOT}/config/default-models.json`, shape `role → { model, effort? }`.
-- **Per change:** when a change is first scoped (`/workflow:start`, or `/workflow:arch` per change for an epic), the
-  defaults are copied into its `state.json` as `models`. That copy is what the change runs on — edit it by hand to
-  override a role (e.g. no Opus access → `review` to `sonnet` + `xhigh`).
-- **`design-critic`:** no default, so it inherits the session's model. Add an entry to `models` to force one; effort
-  can't be set for it (the `Agent` tool takes no `effort`).
+- The defaults live in `${CLAUDE_PLUGIN_ROOT}/config/default-models.json`, shaped `role → { model, effort? }`.
+- When a change is first scoped (`/workflow:start`, or `/workflow:arch` per change for an epic), the defaults are copied into its `state.json` as `models`.
+  The change runs on that copy, so edit it by hand to override a role, for example `review` to `sonnet` with `xhigh` when there's no Opus access.
+- `design-critic` has no default and inherits the session's model unless the change's `models` has an entry for it.
 
 ## Who reads what
 
-`/workflow:review-pr` has no roles: its agents inherit the session's model, or take `--model <name>` for all of them.
+The Workflow scripts have no filesystem access, so commands pass the roles a script needs as `args.models`, and scripts read them with `opt(role)`.
+A command that spawns an agent with the Agent tool passes the role's model and effort itself.
 
-Commands (not the Workflow scripts, which have no filesystem access) pass the roles a script needs as `args.models`;
-scripts read `A.models[role]` via `opt(role)`.
+- `/workflow:build` reads `code`, `run`, `review` and `pr` from `change.models`.
+  For an acceptance change it uses `run` for the test-runner and `code` for the implementer during the cycles.
+- `/workflow:design` reads `change.models["design-critic"]` if present.
+- `/workflow:review-pr` has no roles: its agents inherit the session's model, or all take `--model <name>`.
 
-- `/workflow:build` → `change.models` → `{code, run, review, pr}`
-- `/workflow:design` → `change.models["design-critic"].model` if present, else no override
-
-A new role needs an `opt('<role>')` call at its call site and an entry in `config/default-models.json`.
+A new role needs an `opt('<role>')` call where it's used and an entry in `config/default-models.json`.

@@ -1,70 +1,44 @@
 ---
-description: Run the autonomous loop for a change — creates the branch, then implement (code + tests) always, then optional test/lint, review, draft PR. Launches a background Workflow; reports when it finishes.
-argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: test-lint review pr. Acceptance change: [test ids | all] [auto] | refactor | finish
+description: Build a change. A doc change runs the background loop (implement with tests, test/lint, review, draft PR); an acceptance change runs red → green → refactor cycles in this session.
+argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: build test-lint review pr. Acceptance change: [test ids | all] [auto] | refactor | finish
 ---
 
 # /workflow:build
 
-This command **authorizes** running the Workflow tool. Read `workflow:workflow-conventions` for the GATE format,
-plus its reference files:
+This command authorizes running the Workflow tool.
+Read `workflow:workflow-conventions` and these references:
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md` — checkout safety + branch provisioning
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md`
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` — the per-role model+effort defaults and per-change `models`
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md`
 
 If the resolved change's `spec` is `acceptance`, skip sections 1–3 and follow "An acceptance change" at the end instead.
 
-## 1. Resolve the change + compute what's left (you have filesystem access — the loop does not)
-1. Find the active workflow under `.workflow/` from `state.json`. Pick the change from `$ARGUMENTS`, else the
-   lowest-`order` change whose `stages.design` is `done` and whose later stages aren't all `done` (respect
-   `depends_on`; an `na` stage counts as satisfied here).
-   `stages.design` and `stages.propose` must both be `done` — if not, stop and point the user to `/workflow:propose`
-   then `/workflow:design`. Note this change's `ticket`/`branch` (live on the change entry — see the
-   state-and-layout reference above). The loop's agents always read `spec.md` directly from the phase dir — no
-   path resolution needed here. (`$ARGUMENTS` may also carry a stage selection — see step 2.)
-   **Resolving the change when blank:** in `single` mode default to the sole change **even when it's fully built**
-   (manual control on an already-built change), so `/workflow:build only build` resolves with no change name. In
-   `epic` mode a fully-built change won't be auto-picked (no pending later stages) — name it to rebuild.
-2. **Choose which stages to run.** The stages, in order, are `build` (the implementer, writing the code and its tests), then `test-lint`, `review`, `pr`.
-   The PR stage authors its own manual-QA section, and there is no separate QA stage. Two modes, picked from `$ARGUMENTS`:
-   - **Resume** (`full` or blank) — the normal case. Selected = all stages, then **subtract any already `done`** (a
-     stage is done if `state.json` says `done` **or** its output file has a `## GATE` of `status: pass`; `pr` is
-     done if a draft PR exists via `gh pr view`).
-   - **Manual control** (`light` / `only <stages>` / `skip <stages>`) — an ad hoc run of an explicit subset, e.g.
-     forcing a lone re-run of `test-lint`. Run **exactly** the selection, **without** subtracting `done`. `light` =
-     just `build`; `only <stages>` = exactly those; `skip <stages>` = every stage except those. This mode trusts
-     your selection — it runs what you name even if an upstream stage isn't built.
+## 1. Resolve the change and what's left
+The loop has no filesystem access, so you work all of this out before launching it.
+1. Find the active workflow under `.workflow/` from `state.json`.
+   Pick the change from `$ARGUMENTS`, else the lowest-`order` change whose `stages.propose` and `stages.design` are `done` and whose later stages aren't all `done`, respecting `depends_on`, where an `na` stage counts as satisfied.
+   If propose or design isn't done, point the user to `/workflow:propose` or `/workflow:design` and stop.
+   In `single` mode a blank argument picks the sole change even when it's fully built, so `/workflow:build only build` works without a name.
+   In `epic` mode name a fully-built change to rebuild it.
+2. Choose which stages to run, out of `build` (the implementer, writing the code and its tests), `test-lint`, `review` and `pr`, in that order.
+   - Resume (`full` or blank) is the normal case: all stages, minus those already done.
+     A stage is done when `state.json` says so or its output file has a `## GATE` with `status: pass`, and `pr` is done when `gh pr view` finds a draft PR.
+   - Manual control (`light`, `only <stages>`, `skip <stages>`) runs exactly that selection, without subtracting done stages and even if an earlier stage isn't built.
+     `light` is just `build`.
 
-   Build `pendingStages` from the mode above and pass it to the loop; unselected stages are omitted (the loop skips
-   them).
-   - **Landing the code — who commits:** `review` commits when it runs; with `review` skipped, `pr` commits (and
-     opens/updates the draft PR, **rewriting its body**). Select **neither** `review` nor `pr` (e.g. plain `light`)
-     and the loop leaves your changes uncommitted for you to handle. Once `review` has passed, treat the change as
-     one-way: redo work outside this workflow rather than re-landing code through it.
-3. Detect the test runner per the test-runner-detection reference above — this
-   must resolve to a concrete `testCmd` string (e.g. `pytest`, `npm test`, or `peel test` as a runner placeholder
-   for peel — see the heuristic), never a bare flag; additionally set `isPeel:true` when the runner is peel. If no
-   runner can be detected, **ask the user** for a command instead
-   of passing `testCmd: null` — a null `testCmd` silently skips the whole test-lint stage. The implementer generates any migrations itself (through peel when `isPeel`), so there is no migrate command to resolve.
-   `baseRef` = `main`; `appDir` = the change's primary directory **to test/migrate** — the app/module dir the change lives in (e.g. `goods`);
-   with peel the loop passes it as `--arg` to scope the tests, so use `.` only if the change truly spans apps.
-4. Determine `workdir` — the **absolute** repo root path (there is no worktree). **Provision or verify this
-   change's branch** (the git-safety reference above) before launching — the background loop can't pause to ask:
-   - **`branch` already set** on this change (a rebuild, or a redo after review sent it back) — run **checkout
-     safety**: the tree must be clean and currently on that `branch`. If not, **stop and ask the user** to check
-     out the right branch (committing/stashing foreign work) instead of launching.
-   - **`branch` not set** (the normal first-build case) — run checkout safety for being on `main`: the tree must
-     be clean and currently on `main`. If not, **stop and ask the user** to resolve it — never switch over foreign
-     work. Once safe, prompt for the **ticket number**, derive `{username}/sc-{ticket}/{description}` (username
-     from `git config user.name` / `gh api user --jq .login`), create it with `git checkout -b <branch> main`, and
-     record `ticket`, `branch` on this change in `state.json`.
+   Pass the selection to the loop as `pendingStages`.
+   `review` commits when it runs, otherwise `pr` commits, and with neither the changes stay uncommitted for the user.
+   Once `review` has committed a change, redo work outside this workflow rather than landing it again through it.
+3. Detect the test runner per the test-runner-detection reference, as a concrete `testCmd` (`peel test` stands in for peel), and set `isPeel` when it's peel.
+   If you can't detect one, ask the user, because a null `testCmd` skips test-lint entirely.
+   `appDir` is the app or module directory the change lives in (for example `goods`), and `.` only if the change really spans apps, because peel scopes the tests to it.
+4. `workdir` is the absolute repo root.
+   Provision or verify the change's branch per the git-safety reference before launching, because the loop can't stop to ask.
+5. Take `code`, `run`, `review` and `pr` from `change.models` as `models`.
 
-   Once safe, the loop's git/test/PR commands run in `workdir`.
-5. **Models:** take `code`/`run`/`review`/`pr` from `change.models` in `state.json` as `models` for step 2.
-
-## 2. Launch the loop (async — then end your turn)
-Call the **Workflow** tool with `name: "workflow:workflow-autonomous-loop"` and `args` (keep the arg keys exactly —
-the loop reads them):
+## 2. Launch the loop
+Call the Workflow tool with `name: "workflow:workflow-autonomous-loop"` and these `args`, keeping the keys exactly:
 ```json
 {
   "title": "<feature + change title>", "scope": "<change title>",
@@ -72,33 +46,25 @@ the loop reads them):
   "phaseDir": "<abs path to the change folder .workflow/<feature>/<NN>-<change>/>",
   "workdir": "<abs repo root>",
   "baseRef": "main", "appDir": "<dir or .>",
-  "testCmd": "<detected or null>", "isPeel": <bool>,
+  "testCmd": "<detected>", "isPeel": <bool>,
   "pendingStages": ["..."],
   "models": { "code": {"model": "...", "effort": "..."}, "run": {...}, "review": {...}, "pr": {...} }
 }
 ```
-**Only after the Workflow call returns a task ID** (a failed or interrupted launch must leave `state.json`
-untouched), set `state.json` stage `build` (and the rest of this change's pipeline) to `in_progress` — then tell the user the loop
-is running in the background (they can watch with `/workflows`) and **end your turn**. The loop returns later via
-a task notification.
+Once the call returns a task ID, set the selected stages to `in_progress` in `state.json`, tell the user the loop is running (they can watch it with `/workflows`), and end your turn.
+If the launch fails, leave `state.json` as it was.
 
-## 3. When the loop finishes (you'll be notified) — verify, don't trust
-Read the loop's returned result, then **confirm against disk**: for each stage that ran, read its output file
-(`implementation.md`, `test-lint.md`, `review.md`) and mark the stage `done` only if its
-`## GATE` is `status: pass`; otherwise `failed`. The draft PR link comes from the loop result (no file). Update
-`state.json` accordingly.
-Report to the user: tests green / skipped, review committed?, draft PR url, open non-critical findings. If the
-change was **committed** (by `review` or `pr`), say so and report the result. If **neither** ran (a pure
-light build), the loop leaves the change uncommitted — report that and remind them to review and commit it
-themselves.
-- If the result has an **escalation** (`returnTo`), set that stage back to `pending`. If `returnTo` is `test-lint`,
-  tests could not run at all — an environment/infra problem (missing/expired credentials, Docker down, image build
-  failure), not a design issue. Just describe the concrete problem from `reason` and tell the user to fix their
-  environment, then re-run `/workflow:build` to resume — do **not** point them at `/workflow:design` or
-  `/workflow:arch` for this case. For any other `returnTo`, tell the user what decision is needed and point them to
-  `/workflow:design` or `/workflow:arch`.
-- If tests were **skipped** (runner unavailable), remind the user to run them before merging.
-Do not edit code yourself — corrections always go back through the loop.
+## 3. When the loop finishes
+Check the result against disk: mark each stage that ran `done` only if its output file (`implementation.md`, `test-lint.md`, `review.md`) has a GATE with `status: pass`, otherwise `failed`.
+The draft PR link comes from the result.
+Tell the user whether the tests passed or were skipped, whether the change was committed, the PR link and any open non-critical findings.
+If nothing committed it, remind them to review and commit it themselves.
+- On an escalation, set its `returnTo` stage back to `pending`.
+  `returnTo: test-lint` means the tests couldn't run, which is an environment problem such as expired credentials or Docker being down, so describe it from `reason` and tell them to re-run `/workflow:build` once it's fixed.
+  For any other `returnTo`, say what decision is needed and point to `/workflow:design` or `/workflow:arch`.
+- If the tests were skipped, remind them to run them before merging.
+
+Corrections go back through the loop, so don't edit code yourself here.
 
 ## An acceptance change
 An acceptance change is built one red → green → refactor cycle per scenario, and it opens no PR until the user runs `/workflow:build finish`.

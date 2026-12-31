@@ -5,12 +5,13 @@ argument-hint: <description of the change>
 
 # /workflow:side-task
 
-For working on something small in parallel with bigger work already in progress in the current worktree. Never
-touches the current checkout.
+For a small change made in parallel with bigger work in the current worktree, which this command leaves untouched.
 
-Input: `$ARGUMENTS` — free text describing the change. If missing, ask what to implement.
+Input: `$ARGUMENTS`, free text describing the change.
+If missing, ask what to implement.
 
 ## 1. Fork a worktree from latest origin/main
+
 ```bash
 REPO_ROOT=$(git rev-parse --show-toplevel)
 USERNAME=$(git config user.name)   # fallback: gh api user --jq '.login'
@@ -22,19 +23,19 @@ git worktree add -b "$BRANCH" "$WT" origin/main
 ```
 
 ## 2. Implement inside the worktree
-Do all edits inside `$WT` — never switch branches or touch files in the current worktree.
 
-## 3. Skip verification
-Do not run linters, type-checkers, or test suites — explicitly out of scope for this command.
+Make all edits inside `$WT`; don't switch branches or touch files in the current worktree.
+Don't run linters, type-checkers or tests; they're out of scope for this command.
 
-## 4. Commit
-One atomic commit inside the worktree; message explains why, not what.
+## 3. Commit
 
-## 5. Open the PR
-- If the repo defines its own `.claude/skills/creating-pull-requests/SKILL.md`, apply that skill from inside the
-  worktree.
-- Otherwise, run `/workflow:creating-pull-requests` from inside the worktree.
+One atomic commit inside the worktree, with a message that explains why.
 
-## 6. Clean up
-On success: `git worktree remove --force "$WT"`, then report the PR URL.
-On failure at any step: stop, report what happened, and leave the worktree in place so the work isn't lost.
+## 4. Open the PR
+
+From inside the worktree, apply the repo's own `.claude/skills/creating-pull-requests/SKILL.md` if it has one, otherwise run `/workflow:creating-pull-requests`.
+
+## 5. Clean up
+
+On success, run `git worktree remove --force "$WT"` and report the PR URL.
+On failure at any step, stop, report what happened, and leave the worktree in place so the work isn't lost.

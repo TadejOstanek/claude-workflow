@@ -5,29 +5,21 @@ description: Methodology for the workflow's spec stage — establish the why and
 
 # Specification stage
 
-Goal: reach shared understanding of **why** and **what** — never **how**. Build what's actually needed. A change's
-spec is authored by `/workflow:propose` into `spec.md`
-(`.workflow/<feature>/<change-slug>/spec.md`).
-
-Runs for **every** change, technical or behavioral. What
-changes by change type is the **altitude** of the acceptance criteria (domain language vs. technical language).
+Goal: reach shared understanding of why and what, not how, so that only what's actually needed gets built.
+`/workflow:propose` writes the result to `.workflow/<feature>/<change-slug>/spec.md`.
+It runs for every change, technical or behavioural; the change type sets the altitude of the acceptance criteria.
 
 ## Method
-- **Orient first.** Read `references.md` if it exists; otherwise this stage seeds it. Use `codegraph_explore`
-  (`mcp__codegraph`, when the repo has a `.codegraph/` directory) to find the files/symbols implementing whatever
-  this change touches — fall back to `orchestration:lookup`/`investigate` or grep when it doesn't. Read repo
-  **documentation** (README, docs/, specs/, *.md files in general) for business context too. Ground yourself in what actually exists before talking
-  to the user — the codebase is a first-class input, not something to avoid.
-- Record every file/symbol you found relevant into `references.md` (see Output) as you go — this seeds the map
-  later stages (`architecture`, `design`, `build`, `review`) will keep appending to, so they don't each re-discover
-  the same code from scratch.
-- **Then talk with the user.** Once oriented, discuss the **Why** and the **Acceptance Criteria** together. Ask clarifying questions
-  until the goal and business context are genuinely clear. Challenge the user's assumptions — surface where their
-  stated need and the real need may differ. Don't silently accept defaults.
-- If relevant information likely lives elsewhere (another repo, a ticket, a doc, a person), **prompt the user for a
-  pointer** rather than guessing.
-- Use the `orchestration:request-clarification` skill to structure the questioning if helpful.
-- Reading code is for **grounding facts**, not for design: don't reason at the how-level (field names, function names, internals) inside `spec.md` — translate everything into the right altitude per below.
+- Orient first.
+  Read `references.md` if it exists; otherwise this stage seeds it.
+  Find the files and symbols this change touches with `codegraph_explore` (`mcp__codegraph`) when the repo has a `.codegraph/` directory, else `orchestration:lookup`/`investigate` or grep.
+  Read repo documentation (README, docs/, specs/, other markdown) for business context.
+- Record every relevant file or symbol in `references.md` as you go, so later stages don't re-discover the same code.
+- Then discuss the Why and the Acceptance Criteria with the user together.
+  Ask until the goal and business context are clear, and challenge assumptions where the stated need and the real need may differ.
+  `orchestration:request-clarification` can help structure the questioning.
+- If relevant information likely lives elsewhere (another repo, a ticket, a doc, a person), ask the user for a pointer rather than guessing.
+- Code is for grounding facts, not design: keep field names, function names and internals out of `spec.md`.
 
 ## An `acceptance` change
 When the change's `spec` is `acceptance`, the spec is the acceptance tests people write, and this stage helps them write those tests.
@@ -44,46 +36,42 @@ Orient and talk through the Why as above, then work on the scenarios with the us
   Tell the user, and record it in the Why as something unit tests will cover, so it isn't dropped.
 - The stage can be run again on the same change to plan and add more scenarios, because the user may build one scenario before writing the next.
 
-## Never drop a requirement
-Whatever the user gives you — a constraint, an acceptance criterion, a non-goal, or a whole detailed spec — must be
-**recorded** completely and explicitly in `spec.md`; **never dropped, merged away, generalized, or summarized into
-something vaguer.** Push for specific, testable conditions over vague outcomes. Be **complete in coverage** —
-terseness means tight wording, never fewer criteria. `spec.md` is the exhaustive, authoritative contract every later
-stage and the final review are validated against; a criterion you omit here silently never gets built or checked.
+## Don't drop a requirement
+Record everything the user gives you (a constraint, an acceptance criterion, a non-goal, a whole detailed spec) completely and explicitly in `spec.md`.
+Don't merge it away, generalise it or summarise it into something vaguer.
+`spec.md` is the contract every later stage and the final review are checked against, so a criterion left out here never gets built or checked.
+Prefer specific, testable conditions over vague outcomes, and keep the wording tight without cutting criteria.
 
 ## Write at the right altitude
 
-**Behavioral change** — write acceptance criteria at domain altitude, the same discipline as always:
+### Behavioural change
+Describe what the system does for actors, not how the code achieves it.
+A spec that survives a full data-model refactor is at the right level; one that needs updating whenever a field is renamed is too low.
 
-Specs describe **what** the system does for actors, not **how** the code achieves it. A spec that survives a full
-data-model refactor is at the right level; one that needs updating every time a field is renamed is too low.
-
-**Keep** — domain vocabulary, the language of the problem:
+Keep domain vocabulary, the language of the problem:
 - Entity names that actors use: *print job*, *blank variant*, *order line*, *hub*
 - Status names when they are domain concepts: *queued*, *done*, *cancelled*
 - Actor actions: *"an operator records units printed"*, *"a manager sets priority"*
 - Observable outcomes: *"the job completes"*, *"blank stock is released"*, *"the queue refreshes"*
 
-**Remove** — implementation vocabulary, the language of the solution:
+Remove implementation vocabulary, the language of the solution:
 - Field names: `printed_qty`, `target_qty`, `base_variant`, `order_variant`
-- Method / function names: `produce()`, `commit_custom_inventory()`, `cancel_queued_for_variant()`
+- Method or function names: `produce()`, `commit_custom_inventory()`, `cancel_queued_for_variant()`
 - Error class names: `PrintJobNotQueuedError`, `InsufficientBlankAvailabilityError`
-- Internal constants / reason codes: `ADJ-PRINT-JOB`, `HX-Trigger: print-recorded`
-- ORM / HTTP internals: `select_for_update`, query parameter names, response header names
+- Internal constants or reason codes: `ADJ-PRINT-JOB`, `HX-Trigger: print-recorded`
+- ORM or HTTP internals: `select_for_update`, query parameter names, response header names
 
-**The test:** could someone who has never read the codebase understand every criterion purely from domain knowledge?
-If yes, the altitude is right. If they need to grep the repo first, rewrite it.
+The test is whether someone who has never read the codebase could understand every criterion from domain knowledge alone.
 
-**Technical change** (refactor, code organization, infra/CI, deps — no observable behavior change) — write
-acceptance criteria at technical altitude instead: verifiable engineering facts, not domain language, since there's
-no domain actor for this change to describe behavior for. E.g. "the endpoint returns 429 after 5 requests/sec",
-"the module no longer imports from `legacy_utils`", "a request under load sheds the oldest queued item first". Still
-**declarative** (a fact that will be true), never a step-by-step TODO — that's `code-design.md`'s job, not this
-one's. For a pure refactor, also state the externally-observable behavior that must stay **unchanged**.
+### Technical change
+For a refactor, code organisation, infra/CI or dependency change with no observable behaviour change, write the criteria as verifiable engineering facts instead.
+For example "the endpoint returns 429 after 5 requests/sec", "the module no longer imports from `legacy_utils`", "a request under load sheds the oldest queued item first".
+They are still declarative facts, not a step-by-step TODO, which belongs in `code-design.md`.
+For a pure refactor, also state the externally observable behaviour that must stay unchanged.
 
-**For retroactive specs** (documenting existing behavior): read the code and tests to extract the behavior, but
-translate every finding into the right altitude before writing. The existing tests are excellent acceptance-criteria
-anchors — mirror their intent, not their syntax.
+### Retroactive specs
+When documenting existing behaviour, extract it from the code and tests, then translate it to the right altitude.
+Existing tests make good anchors: mirror their intent, not their syntax.
 
 ## Output: `spec.md`
 ```
@@ -94,8 +82,8 @@ anchors — mirror their intent, not their syntax.
 - [ ] <declarative fact that will be true of the finished state>
 - [ ] <...>
 ```
-Checkboxes here per `workflow:workflow-conventions`' rule — acceptance criteria are "conditions that must be true."
-No other sections; keep it terse in wording, never in coverage.
+Acceptance criteria use checkboxes per `workflow:workflow-conventions`.
+Add no other sections.
 
 ## Output: `spec.md` for an `acceptance` change
 When the change's `spec` is `acceptance`, the human-written acceptance tests are the spec of record, and `spec.md` only points at them:
@@ -113,10 +101,10 @@ A checked entry is a scenario that passes, and `/workflow:build` ticks it when t
 Never restate the steps or the assertions of a test case here, because the test case is the source of truth and a copy goes stale.
 
 ## Output: `references.md`
-A minimal, append-only pointer list — not prose, not a design doc. One line per entry:
-`- <path>[:<symbol>] — <one-line why it's relevant> (propose)`. Seed it with whatever you found while orienting.
-Later stages append their own findings the same way, tagged with their own stage name — never rewrite or prune
-another stage's lines.
+A minimal, append-only pointer list, one line per entry:
+`- <path>[:<symbol>] — <one-line why it's relevant> (propose)`.
+Seed it with what you found while orienting.
+Later stages append their own lines tagged with their stage name, and don't rewrite or prune another stage's lines.
 
 ## Done when
 `spec.md` and `references.md` both exist.

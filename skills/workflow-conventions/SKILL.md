@@ -5,15 +5,13 @@ description: Shared handoff contract for the multi-agent dev workflow — GATE f
 
 # Workflow Conventions (shared handoff contract)
 
-Every workflow stage reads prior stages' files and writes its own. Stages share **no conversation context** — the
-files are the only handoff. Keep produced `.md` terse in *wording*, but **never drop content to be terse**: capture
-every requirement, criterion, and decision — losing one in a handoff silently breaks every later stage.
+Stages share no conversation, so the files they read and write are the only handoff.
+Keep the wording of produced `.md` files terse, but never drop a requirement, criterion or decision to get there, because every later stage depends on it.
 
 ## Checkboxes vs prose
 
-Use checkboxes (`- [ ]`) only for: lists of **steps to perform** or **conditions that must be true** (acceptance
-criteria, QA steps, planned test behaviors). Everything else — descriptions, decisions, discoveries, findings,
-rationale, the GATE block — is prose.
+Use checkboxes (`- [ ]`) only for steps to perform or conditions that must be true, such as acceptance criteria, scenarios, QA steps and planned test behaviours.
+Everything else, including the GATE block, is prose.
 
 ## GATE section (end of every stage output file)
 
@@ -23,23 +21,13 @@ rationale, the GATE block — is prose.
 - summary: <one line>
 - next: <next stage name | escalate>
 ```
-On `fail`, also add `- return-to:` / `- reason:` / `- instructions:`. Non-interactive stages also return this gate
-as structured output. Verification is layered: the **design-critic** agent adversarially pressure-tests
-`code-design.md` before the user approves it (advisory — no gate of its own), the **review** stage re-derives
-correctness from the actual `git diff`, the **test-runner** judges by real tool output, and `/workflow:build`
-re-checks each stage's on-disk GATE after the loop.
+On `fail`, also add `- return-to:`, `- reason:` and `- instructions:`.
+Non-interactive stages also return the gate as structured output, and `/workflow:build` re-checks each on-disk GATE after the loop.
 
 ## Further detail (read only when your stage needs it)
 
-Everything above is needed by every command and agent. Everything else lives in `reference/` — read the specific
-file for your stage instead of guessing; each is self-contained on its topic:
-
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md` — the unit-of-work model,
-  `.workflow/` folder layout, the full `state.json` schema, and Resume/Status. Read by every command that touches
-  `state.json`: `start`, `propose`, `arch`, `design`, `build`.
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md` — the checkout-safety check and branch
-  provisioning. Read by `build`
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md` — how to detect a repo's
-  test/lint command. Read by `build` and `review-pr`.
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md` — the per-role model+effort defaults and
-  each change's editable `models` in `state.json`. Read by `build`, `design`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md`: the unit of work, the `.workflow/` layout, the `state.json` schema and resume.
+  Read by every command that touches `state.json`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md`: checkout safety and branch provisioning, read by `build`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`: detecting a repo's test command, read by `build` and `review-pr`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md`: per-role model and effort, read by `build` and `design`.

@@ -5,63 +5,50 @@ description: Methodology for the workflow's Code Design stage — specify exact 
 
 # Code design stage (per change)
 
-Goal: specify the **exact** code so the non-interactive implementer can build it without guessing.
-This is the last interactive stage — the user approves before the autonomous loop runs.
+Goal: specify the code exactly enough that the non-interactive implementer can build it without guessing.
+This is the last interactive stage; the user approves before the autonomous loop runs.
 
 ## Method
-- Read `references.md` (seeded by `propose`) — the running pointer list of files/symbols already known relevant.
-  Append anything new you find (via `codegraph_explore`/`mcp__codegraph` when available, else
-  `orchestration:lookup`/`investigate` or grep), tagged `(design)`. Never rewrite or prune another stage's lines.
-- Read the change's **`spec.md`** (Why + Acceptance Criteria — its whole contract) plus the change's
-  `architecture.md` (its own per-change one from `/workflow:arch`, and the epic's if any).
-- **Data model is decided input.** If this change has an `architecture.md` (its own per-change one, or the epic's),
-  read it and treat its data-model + structural-fit decisions as **given** — `code-design` specifies interfaces and
-  tests, it does **not** re-model. If a data-model question is genuinely still open, **stop and return to
-  `/workflow:arch`** rather than deciding it here.
-- Follow existing repo conventions; prioritize target conventions over deprecated ones. Use `orchestration:lookup`
-  for quick, targeted pattern checks and `orchestration:investigate` for broader area understanding — rather than
-  grepping file-by-file.
-- Design for change — **good code is easy to change**. Favor **deep modules** (small interface, real functionality);
-  a large interface for little behavior is a smell.
-- Follow framework defaults (Django/Flask/Rails/etc.) unless repo conventions say otherwise.
-- Plan tests for **public behavior**, not private internals (unless an internal is complex enough to warrant it —
-  ask the user). Behavior coverage, not code coverage. No trivial tests.
-- If you discover the chosen architecture isn't actually feasible in the code, **stop and flag it** — prompt the
-  user to return to `/workflow:arch` with what you learned.
-- **Verify structural risk facts now, not later.** If the design newly couples modules that weren't already coupled
-  (e.g. a new import between two files), check for an import cycle. If it introduces new parsing/encoding of
-  external input, confirm the convention against a sibling file. Record the answer under **Conventions** below —
-  the fact, not just the question — so the implementer doesn't re-derive it empirically.
+- Read `references.md`, the change's `spec.md` (its whole contract), and its `architecture.md` and the epic's if any.
+  Append anything new you find to `references.md`, tagged `(design)`, without rewriting or pruning another stage's lines.
+- Treat the data-model and structural-fit decisions in `architecture.md` as given; this stage specifies interfaces and tests, it doesn't re-model.
+  If a data-model question is still open, or the chosen architecture turns out not to be feasible in the code, stop and send the user back to `/workflow:arch` with what you learned.
+- Follow existing repo conventions, preferring target conventions over deprecated ones, and framework defaults unless the repo says otherwise.
+  Use `codegraph_explore` (`mcp__codegraph`) when available, `orchestration:lookup` for targeted pattern checks and `orchestration:investigate` for broader understanding.
+- Design for change: favour deep modules (small interface, real functionality) over a large interface for little behaviour.
+- Plan tests for public behaviour, not private internals (unless an internal is complex enough to warrant it; ask the user).
+  Aim for behaviour coverage, not code coverage, and skip trivial tests.
+- Verify structural risk facts now.
+  If the design newly couples modules (for example a new import between two files), check for an import cycle.
+  If it introduces new parsing or encoding of external input, confirm the convention against a sibling file.
+  Record the answer, not just the question, under Conventions.
 
-## ADRs (if warranted)
-If a decision here is heavy enough to outlive this change's memory — a real tradeoff between viable alternatives, not "the obvious way" — write an ADR directly, now, while the why is fresh (ask the user where ADRs live if the repo has no convention; use its template if one exists).
-**Under-write** — most changes need none.
+## ADRs
+If a decision is heavy enough to outlive this change (a real tradeoff between viable alternatives, not the obvious way), write an ADR now, while the why is fresh.
+Ask the user where ADRs live if the repo has no convention, and use its template if one exists.
+Most changes need none.
 It's the only permanent doc this stage writes on its own.
 
-## Adversarial critique (default-on, skippable)
-Before the user approves, run the drafted `code-design.md` past the `workflow:design-critic` agent — an independent
-pass that pressure-tests it against real repo conventions and the spec (this stage is otherwise purely generative,
-with no second look). It writes `design-critique.md`. Default-on; skip only for a trivial/low-risk change. Advisory,
-not a gate — the `## GATE` reflects the user's approval, not the critic's verdict. If a finding is real, revise the
-design (re-running the critic if the revision was substantial) before approval.
+## Adversarial critique
+Before the user approves, run the draft past the `workflow:design-critic` agent, which pressure-tests it against real repo conventions and the spec and writes `design-critique.md`.
+It's on by default; skip it only for a trivial or low-risk change.
+It's advisory: the `## GATE` reflects the user's approval, not the critic's verdict.
+If a finding is real, revise the design before approval (re-running the critic if the revision was substantial).
 
 ## Output: `code-design.md`
-- The interfaces: exact methods, classes and functions, their parameters, return shapes, and what each does.
-- **Components** — core pieces and responsibilities.
-- The tests: the functions and methods under test, and the behaviors each must verify.
+- Interfaces: exact methods, classes and functions, their parameters, return shapes, and what each does.
+- Components: the core pieces and their responsibilities.
+- Tests: the functions and methods under test, and the behaviours each must verify.
   The implementer writes its tests from this list.
-- **Acceptance-criteria coverage map** — one row per checkbox in `spec.md`'s Acceptance Criteria: criterion →
-  the test behavior(s) covering it, or `not-unit-tested: <reason>` (e.g., manual QA, integration, pure UI). Every
-  criterion must appear; none silently omitted. This map is the downstream agents' (and `review`'s) traceability
-  contract, required for every change.
-- **Conventions** — the repo patterns/conventions you discovered, so downstream agents don't re-derive them
-  (saves tokens). Name the canonical files to mirror. Include verified structural facts too (import-cycle checks,
-  encoding/parsing conventions) — not just style patterns. The raw file/symbol pointer list lives in
-  `references.md`, not here — don't duplicate it.
-- **ADR** — if you wrote one (see above), its path. Omit this line otherwise.
-Use checkboxes only for the **Tests** list (each behavior to verify); the coverage map and other sections are
-concise prose/plain lists. End with the standard `## GATE`.
+- Acceptance-criteria coverage map: one row per checkbox in `spec.md`'s Acceptance Criteria, mapping it to the test behaviours that cover it, or `not-unit-tested: <reason>` (for example manual QA, integration, pure UI).
+  Every criterion appears; downstream agents and review use this map for traceability.
+- Conventions: the repo patterns you discovered, the canonical files to mirror, and verified structural facts (import-cycle checks, encoding and parsing conventions), so downstream agents don't re-derive them.
+  The file and symbol pointer list stays in `references.md`.
+- ADR: its path, if you wrote one.
+
+Use checkboxes only for the Tests list; the other sections are concise prose or plain lists.
+End with the standard `## GATE`.
 
 ## Done when
-The user approves the design (nothing to provision here — `/workflow:build` creates or reuses the branch as its
-first step).
+The user approves the design.
+There's nothing to provision; `/workflow:build` creates or reuses the branch.
