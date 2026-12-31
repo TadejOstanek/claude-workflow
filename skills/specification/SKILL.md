@@ -82,6 +82,21 @@ anchors — mirror their intent, not their syntax.
 Checkboxes here per `workflow:workflow-conventions`' rule — acceptance criteria are "conditions that must be true."
 No other sections; keep it terse in wording, never in coverage.
 
+## Output: `spec.md` for an `acceptance` change
+When the change's `spec` is `acceptance`, the human-written acceptance tests are the spec of record, and `spec.md` only points at them:
+```
+## Why
+<context/motivation — why this exists, what's broken or missing today>
+
+## Scenarios
+- [ ] <what the scenario is about, in domain words> — `<test id, e.g. a pytest node id>`
+- [ ] <...>
+```
+There is one entry per scenario in this change.
+An entry may have no test id yet while the scenario is planned, and gets one once a person has written the test case.
+A checked entry is a scenario that passes, and `/workflow:build` ticks it when that scenario turns green.
+Never restate the steps or the assertions of a test case here, because the test case is the source of truth and a copy goes stale.
+
 ## Output: `references.md`
 A minimal, append-only pointer list — not prose, not a design doc. One line per entry:
 `- <path>[:<symbol>] — <one-line why it's relevant> (propose)`. Seed it with whatever you found while orienting.

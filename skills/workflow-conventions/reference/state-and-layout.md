@@ -26,8 +26,10 @@ breakdown + multiple changes).
     references.md     # minimal append-only pointer list (path/symbol + one-line why + stage tag); seeded by
                       #   `propose`, appended to by every later stage as it discovers more relevant code — never
                       #   rewritten or pruned
-    spec.md            # this workflow's native spec of record — Why + checkbox Acceptance Criteria; output of
-                      #   `propose`, read by every later stage
+    spec.md           # output of `propose`, read by every later stage; its shape depends on the change's `spec`:
+                      #   `doc` = Why + checkbox Acceptance Criteria (the spec of record);
+                      #   `acceptance` = Why + checkbox Scenarios pointing at the human-written acceptance tests,
+                      #   which are the spec of record
     architecture.md   # data model & structural fit — output of the `architecture` stage (/workflow:arch); present
                       #   when that stage ran (single-mode changes by default); may note an ADR path
     code-design.md    # interactive; may note an ADR path if one was written
@@ -53,7 +55,7 @@ breakdown + multiple changes).
   "epic": { "architecture": "na" },
   "changes": [
     {
-      "slug": "01-data-model", "type": "feature", "order": 1, "depends_on": [],
+      "slug": "01-data-model", "type": "feature", "spec": "doc", "order": 1, "depends_on": [],
       "models": { "code": { "model": "sonnet" }, "review": { "model": "opus" } },
       "ticket": null, "branch": null,
       "stages": {
@@ -70,7 +72,16 @@ breakdown + multiple changes).
 - Stage status values: `pending` · `in_progress` · `done` · `failed` · `na`. An `na` stage is one that will
   **never** run for this change — it is neither `pending` nor blocking: resume never picks it, and "all stages
   done" treats `na` as satisfied.
+- `spec` is what the change is specified by, and is set when the change is first scoped.
+  `doc` means `spec.md` holds the acceptance criteria.
+  Use it for work with no behaviour a user can observe, such as a refactor or plumbing, and for repos without acceptance tests.
+  `acceptance` means the repo's human-written acceptance tests are the spec, and `spec.md` only lists the scenarios that make up this change (see the `workflow:specification` skill).
+  Use it for a change with behaviour a user can observe, in a repo that has an acceptance-test suite.
+  An epic can mix both kinds.
+  A missing `spec` means `doc`.
 - `propose` defaults to `"pending"` for every change.
+- `design` defaults to `"pending"` for a `doc` change and to `"na"` for an `acceptance` change, because an acceptance change discovers most of its design while it iterates.
+  Set it back to `pending` to run `/workflow:design` for an acceptance change anyway.
 - `architecture` is the per-change data-model & structural-fit stage (`/workflow:arch` in single mode), run **after `propose` and before `design`**.
   Default status when a change is first scoped: **single mode** → `"pending"`, **epic mode** → `"na"` (the epic's own architecture covers the data model; a change can opt back in by setting it to `pending` and running `/workflow:arch <change>`).
 - `models` is the change's editable model+effort per role — `{role: {model, effort?}}`, copied
