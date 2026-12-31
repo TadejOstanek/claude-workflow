@@ -6,6 +6,7 @@ Read this when your stage reads or updates `.workflow/<feature-slug>/state.json`
 
 The unit is a change, which is one PR.
 Each change runs `/workflow:propose` (the spec), then by default `/workflow:arch` (data model and structural fit), then `/workflow:design` (code design), then `/workflow:build`.
+An acceptance change skips code design by default and is built with `/workflow:atdd-cycle` before `/workflow:build` ships it.
 When the work is too big for one PR, an epic groups several changes: `/workflow:arch` plans the breakdown, the epic's intent lives in its architecture doc rather than a spec, and each change then runs the same stages.
 `/workflow:start` picks the mode, `single` or `epic`.
 
@@ -77,14 +78,14 @@ The PR stage writes no file, and `/workflow:build` reports its link.
 - `design` defaults to `pending` for a `doc` change and to `na` for an `acceptance` change, which discovers most of its design while it iterates.
   Set it back to `pending` to run `/workflow:design` for an acceptance change anyway.
 - `refactor` (acceptance changes only) is `propose` or `auto`, and a missing value means `propose`.
-  With `propose`, `/workflow:build` proposes each refactor and waits for the user's approval, and with `auto` it refactors without asking.
-- For an acceptance change, `build` stays `in_progress` while `/workflow:build` runs one red → green → refactor cycle per scenario, committing each green and each refactor.
+  With `propose`, `/workflow:atdd-cycle` proposes each refactor and waits for the user's approval, and with `auto` it refactors without asking.
+- For an acceptance change, `build` stays `in_progress` while `/workflow:atdd-cycle` runs one red → green → refactor cycle per scenario, committing each green and each refactor.
   `spec.md`'s checked Scenarios record which ones are built.
-  `/workflow:build finish` sets `build` to `done` and runs `test-lint`, `review` and `pr` over the whole change, so the draft PR opens only when the user asks.
+  `/workflow:build` then sets `build` to `done` and runs `test-lint`, `review` and `pr` over the whole change, so the draft PR opens only when the user asks.
 - `models` is the change's model and effort per role, `{role: {model, effort?}}`, copied from `config/default-models.json` when the change is first scoped and free to edit (see `reference/models.md`).
 - `ticket` and `branch` live on each change, because each change has its own PR.
   They stay `null` until `/workflow:build` provisions them (see `reference/git-safety.md`).
-- The stages run `propose` → `architecture` → `design` → `build` → `test-lint` → `review` → `pr`, and the last four run inside `/workflow:build`.
+- The stages run `propose` → `architecture` → `design` → `build` → `test-lint` → `review` → `pr`, and the last four run inside `/workflow:build`, except an acceptance change's `build`, which `/workflow:atdd-cycle` runs.
 - A stage is `done` only when its output file exists and its GATE is `pass`.
 - Once a stage is `done`, its own command won't run it again, except `/workflow:propose` for an acceptance change, which adds scenarios.
   A later stage may still edit an earlier doc in place, after confirming with the user, without changing that stage's status.

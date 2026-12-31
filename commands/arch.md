@@ -25,7 +25,7 @@ Argument: `$ARGUMENTS`, a change slug (blank in single mode means the sole chang
 4. Write `.workflow/<feature>/<NN>-<slug>/architecture.md` per the skill, ending with a `## GATE`.
 5. In `state.json`, set this change's `stages.architecture="done"`.
    Set `currentStage="design"` if its `stages.design` is `pending`, else `currentStage="build"` (an `acceptance` change skips design by default).
-6. Tell the user to run `/workflow:design` for this change, or `/workflow:build` when design is skipped.
+6. Tell the user to run `/workflow:design` for this change, or, when design is skipped, `/workflow:atdd-cycle` for an acceptance change and `/workflow:build` otherwise.
 
 ## Epic planning
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/architectural-design/reference/epic-planning.md` for the change-breakdown approach and the full procedure.

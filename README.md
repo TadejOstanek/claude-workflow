@@ -27,8 +27,8 @@ It's for work with no behaviour a user can observe, such as a refactor or plumbi
 | Propose | `/workflow:propose` | brainstorm the scenarios and domain words with you; you write the test cases; `spec.md` lists them | talk through the why and the acceptance criteria into `spec.md` |
 | Architecture | `/workflow:arch` | data model and structural fit, into `architecture.md` (skippable) | same |
 | Code design | `/workflow:design` | skipped by default, because the design emerges while iterating | interfaces and test behaviours into `code-design.md`, pressure-tested by the `design-critic` agent |
-| Build | `/workflow:build` | red → green → refactor per scenario, guided in your session, each green and refactor committed | the background loop: implement with tests, test and lint, review and commit, draft PR |
-| Finish | `/workflow:build finish` | test and lint, review and draft PR over the whole change, when you ask | (part of build) |
+| Build | `/workflow:atdd-cycle` for acceptance, `/workflow:build` for doc | red → green → refactor per scenario, guided in your session, each green and refactor committed | implement with tests, in the background loop |
+| Ship | `/workflow:build` | test and lint, review and draft PR over the whole change, when you ask | test and lint, review and commit, draft PR, in the same loop |
 
 Propose also seeds `references.md`, a running list of the files that matter, which every later stage appends to.
 For an epic, `/workflow:arch` first runs once for the whole epic, to capture its intent and break it into changes, and each change then runs the stages above.
@@ -46,17 +46,17 @@ An acceptance change:
 
 ```
 /workflow:propose              # brainstorm the scenarios and domain words; you write the test cases
-/workflow:build                # one red → green → refactor cycle for the next unchecked scenario
-/workflow:build <test ids>|all #   …or several cycles, one after another
-/workflow:build refactor       # another refactor step on top of the latest commit
-/workflow:build finish         # test/lint, review and the draft PR, over the whole change
+/workflow:atdd-cycle                # one red → green → refactor cycle for the next unchecked scenario
+/workflow:atdd-cycle <test ids>|all #   …or several cycles, one after another
+/workflow:atdd-cycle refactor       # another refactor step on top of the latest commit
+/workflow:build                     # test/lint, review and the draft PR, over the whole change
 ```
 
 Each cycle first confirms the scenario fails for the right reason.
 The implementer then builds the plumbing and the missing behaviour, with unit tests, running the scenario until it passes, and the test-runner checks it with the unit tests and linters.
 The green step is committed together with your test case.
 By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own; set `"refactor": "auto"` on the change to stop being asked.
-`/workflow:build` reads the repo's deny rules for edits and checks before every commit that no file under them changed.
+`/workflow:atdd-cycle` reads the repo's deny rules for edits and checks before every commit that no file under them changed, and `/workflow:build` checks the same after the review.
 Run `/workflow:propose` again to plan the next scenario.
 
 A doc change:

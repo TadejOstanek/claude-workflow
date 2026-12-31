@@ -24,5 +24,5 @@ Follow the specification skill for this change's scope: orient and seed `referen
 
 ## 3. Finalize
 Set this change's `stages.propose = "done"`.
-Route to the first of `architecture`, `design` and `build` whose status is `pending` for this change, set `currentStage` to it, and tell the user its command (`/workflow:arch`, `/workflow:design` or `/workflow:build`), along with the ones after it that are still pending.
-For an `acceptance` change that's being built already, the next step is `/workflow:build` for the new scenarios.
+Route to the first of `architecture`, `design` and `build` whose status is `pending` for this change, set `currentStage` to it, and tell the user its command (`/workflow:arch`, `/workflow:design`, or for `build` `/workflow:atdd-cycle` on an acceptance change and `/workflow:build` otherwise), along with the ones after it that are still pending.
+For an `acceptance` change that's being built already, the next step is `/workflow:atdd-cycle` for the new scenarios.

@@ -11,7 +11,7 @@ Input: `$ARGUMENTS`
 
 ## No argument: status and resume
 Find every `.workflow/*/state.json` in the repo.
-For each active workflow report its title, `mode`, `currentStage`, the change if mid-pipeline, and the exact next command (`currentStage:"architecture"` maps to `/workflow:arch`).
+For each active workflow report its title, `mode`, `currentStage`, the change if mid-pipeline, and the exact next command (`currentStage:"architecture"` maps to `/workflow:arch`, and `build` maps to `/workflow:atdd-cycle` for an acceptance change whose scenarios aren't all checked).
 If there are none, say so and explain that `/workflow:start <what you want to build>` begins one.
 
 ## Argument given: scaffold a new workflow

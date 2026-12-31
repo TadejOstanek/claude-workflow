@@ -97,7 +97,7 @@ When the change's `spec` is `acceptance`, the human-written acceptance tests are
 ```
 There is one entry per scenario in this change.
 An entry may have no test id yet while the scenario is planned, and gets one once a person has written the test case.
-A checked entry is a scenario that passes, and `/workflow:build` ticks it when that scenario turns green.
+A checked entry is a scenario that passes, and `/workflow:atdd-cycle` ticks it when that scenario turns green.
 Never restate the steps or the assertions of a test case here, because the test case is the source of truth and a copy goes stale.
 
 ## Output: `references.md`
