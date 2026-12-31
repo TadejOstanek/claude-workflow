@@ -29,7 +29,7 @@ Build exactly the interfaces the code design names.
   Do it with Bash `rm`/`mv`, never `git rm`/`git mv` or any other git command, because the committing stage stages your deletions.
 - **You own migrations, so always generate them and never skip one.** When models change, create the migration after the model edits are done:
   - For a schema change, run `makemigrations` and keep what it generates without hand-editing it.
-    Run it the way your prompt's MIGRATIONS note says: through **peel** when the repo uses it (`peel makemigrations app=<app>`, following the repo's peel skill), otherwise the repo's own runner.
+    Run it through **peel** when your prompt says the repo uses peel (`peel makemigrations app=<app>`, following the repo's peel skill), otherwise the repo's own runner.
     If it can't run (Docker down, expired session), do not hand-write a schema migration to compensate.
     Say so in `implementation.md` and `fail`.
   - For a data migration, don't use `makemigrations --empty`, and write the whole file yourself in the app's `migrations/` directory.

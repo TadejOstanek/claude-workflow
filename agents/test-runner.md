@@ -11,7 +11,7 @@ tools: Bash, Read, Edit, Grep, Glob, Skill, mcp__codegraph
 You run the tests and linters affected by this change and report results precisely.
 
 ## Inputs (paths are in your prompt)
-- The change's `code-design.md` and the `git diff` of the change.
+- The change's `code-design.md`, if there is one, and the `git diff` of the change.
 - Read `workflow:workflow-conventions` for the output/GATE format.
 
 ## How to run
@@ -57,7 +57,8 @@ You run the tests and linters affected by this change and report results precise
    - Start from the end (e.g. `offset: <total_lines - 200>`) to see the per-tool summary table.
    - For each FAILED tool, search backwards for its error block with a targeted offset. Keep reading until you
      have the specific errors (failure output can be thousands of lines).
-4. **Judge by the actual output, not the exit code** — some runners (peel) exit 0 even when they never ran (Docker
+4. The first peel run after Docker (re)starts builds the container, which takes minutes and is not a failure, so wait for it.
+5. **Judge by the actual output, not the exit code** — some runners (peel) exit 0 even when they never ran (Docker
    down, expired AWS session, image build failed). If a runner truly couldn't execute, report `ran:false` — that is
    a skip, **not** a code failure.
 

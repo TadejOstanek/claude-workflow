@@ -99,30 +99,21 @@ const PR_SCHEMA = {
 }
 
 // ---------- shared prompt context ----------
+// Only this change's facts go here. Each agent's own file holds its rules (committing, scoping, migrations, peel).
+const RUNNER = !TEST_CMD ? 'none' : IS_PEEL ? 'peel (the repo uses peel)' : TEST_CMD
 const SPEC_LINE = IS_ACCEPTANCE
-  ? `Spec:        the human-written acceptance tests listed in ${PHASE_DIR}/spec.md's Scenarios — the spec of record. This is an ACCEPTANCE change, built and committed scenario by scenario; it may have no code-design.md.
+  ? `Spec:        the acceptance tests listed in ${PHASE_DIR}/spec.md's Scenarios. This is an ACCEPTANCE change, already built and committed scenario by scenario; it may have no code-design.md.
 Scenarios:   ${ALL_SCENARIOS.join(', ') || '(see spec.md)'}
-Protected paths (never edit, create, move or delete anything matching them): ${PROTECTED.length ? PROTECTED.join(', ') : '(none found — still never edit a test case file)'}`
-  : `Spec:        ${PHASE_DIR}/spec.md  (Why + checkbox Acceptance Criteria — the contract this change must satisfy)`
+Protected:   ${PROTECTED.length ? PROTECTED.join(', ') : '(none found)'} (the human-written test cases; don't edit, create, move or delete anything matching them)`
+  : `Spec:        ${PHASE_DIR}/spec.md, with ${PHASE_DIR}/code-design.md`
 const CTX = `Workflow change "${TITLE}" (scope: ${SCOPE}).
-Epic arch:   ${FEATURE_DIR}/architecture.md  (epic mode only; may be absent)
 ${SPEC_LINE}
-Change docs: ${PHASE_DIR}/  (this change's spec.md + code-design.md + an optional architecture.md)
-Working dir: ${WORKDIR}  — run ALL shell/git/test/gh commands here (use \`git -C ${WORKDIR}\` or cd first).
-Read your role's agent instructions; read only what you need. Write your output file in ${PHASE_DIR}/ and end it
-with a \`## GATE\`. Your final structured output IS that gate.`
-
-const PEEL_NOTE = IS_PEEL ? `
-PEEL: first run after a Docker (re)start builds the container (minutes) — not a failure, wait. peel can exit 0 even
-when it never ran (Docker down / expired AWS session) — judge by OUTPUT and set ran=false in that case.` : ''
-
-// Test scoping for peel: `--arg` applies to EVERY -t in the invocation, and CI runs the full suite, so scope to the app.
-const PEEL_SCOPE = IS_PEEL && APP_DIR !== '.' ? `
-SCOPE: this change lives in \`${APP_DIR}\`. Add \`--arg ${APP_DIR}\` to the \`peel test\` invocation — never run a bare unscoped \`peel test\`. \`--arg\` is passed to ALL the -t targets at once, so a target that can't take that path (e.g. a JS tool for another tree) goes in a second invocation without \`--arg\`. If the diff clearly touches code outside \`${APP_DIR}\`, say so in your summary and widen the scope deliberately. State the exact command(s) you ran.` : ''
-
-const MIGRATE_NOTE = IS_PEEL
-  ? `\nMIGRATIONS: you own them, schema and data. Generate schema migrations through peel (\`peel makemigrations app=<app>\` — follow the repo's peel skill), never bare \`manage.py\` on the host. Write data migrations by hand. App: \`${APP_DIR}\`.`
-  : `\nMIGRATIONS: you own them, schema and data. Generate schema migrations with the repo's own \`makemigrations\` (plain \`manage.py\` or its documented wrapper). Write data migrations by hand. App: \`${APP_DIR}\`.`
+Change docs: ${PHASE_DIR}/  (epic architecture, if any: ${FEATURE_DIR}/architecture.md)
+Working dir: ${WORKDIR}  (run all shell, git, test and gh commands here)
+Base:        ${BASE_REF}
+SCOPE:       ${APP_DIR}
+Test runner: ${RUNNER}
+Write your output file in ${PHASE_DIR}/ and return its GATE as your structured output.`
 
 // ---------- result accumulator ----------
 const result = {
@@ -130,119 +121,94 @@ const result = {
   escalation: null, openFindings: [], stageGates: {}, skipped: [],
 }
 const escalate = (returnTo, reason) => { result.escalation = { returnTo, reason }; }
+const implement = (task, phaseName, label) => agent(`${CTX}\n${task}`,
+  { agentType: 'workflow:implementer', ...opt('code'), phase: phaseName, label: `${label}:${SCOPE}`, schema: GATE_SCHEMA })
+
+// Run the tests, sending failures back to the implementer, until they pass or MAX_TEST rounds are used.
+const MAX_TEST = 2
+const SCENARIO_RUN = IS_ACCEPTANCE ? ', including every acceptance scenario of this change by its test id,' : ''
+async function testUntilGreen(phaseName) {
+  let t = null
+  for (let i = 1; i <= MAX_TEST; i++) {
+    t = await agent(`${CTX}\nRun the tests and linters for this change${SCENARIO_RUN} and write ${PHASE_DIR}/test-lint.md.`,
+      { agentType: 'workflow:test-runner', ...opt('run'), phase: phaseName, label: `test #${i}:${SCOPE}`, schema: TEST_SCHEMA })
+    if (!t || !t.ran) {
+      const reason = (t && t.summary) || 'the test runner could not execute (environment problem)'
+      log(`Tests could not run, escalating: ${reason}`)
+      escalate('test-lint', reason)
+      return t
+    }
+    if (t.passed) { log(`Tests green on attempt ${i}.`); return t }
+    if (i === MAX_TEST) {
+      escalate('build', `tests still failing after ${MAX_TEST} attempts: ${(t.failures || []).map((f) => f.test).join('; ') || t.summary}`)
+      return t
+    }
+    await implement(`The tests failed. Fix the code or the test, whichever is wrong.\n${JSON.stringify(t.failures, null, 2)}`, phaseName, `fix #${i}`)
+  }
+  return t
+}
 
 // ============ BUILD (implementer: code + tests) ============
 if (todo('build') && !result.escalation) {
   phase('Build')
-  log(`${TITLE}: implementing code + tests`)
-  const impl = await agent(`${CTX}\nImplement this phase from ${PHASE_DIR}/code-design.md: the application code and the tests its Tests section lists.${MIGRATE_NOTE}`,
-    { agentType: 'workflow:implementer', ...opt('code'), phase: 'Build', label: `build:${SCOPE}`, schema: GATE_SCHEMA })
+  const impl = await implement('Implement this change from its code design: the application code and the tests its Tests section lists.', 'Build', 'build')
   result.stageGates.build = impl
-  if (impl && impl.gate === 'fail') { escalate(impl.returnTo || 'code-design', impl.reason || 'implementer reported the design is not implementable'); }
+  if (impl && impl.gate === 'fail') { escalate(impl.returnTo || 'code-design', impl.reason || 'the implementer reported the design is not implementable'); }
 }
 
-// ============ TEST + LINT (bounded reconcile) ============
-let test = null
+// ============ TEST + LINT ============
 if (todo('test-lint') && !result.escalation) {
   if (!TEST_CMD) {
-    log('Tests SKIPPED — no testCmd was provided to the loop.')
+    log('Tests SKIPPED, because no testCmd was provided.')
     result.skipped.push('test-lint')
   } else {
     phase('Test')
-    const RUN_INSTR = IS_PEEL
-      ? 'This repo uses peel. Decide which peel targets apply to this change (test framework + linters for the changed languages only) and run them together in ONE `peel test -t ...` invocation — never call peel once per tool.'
-      : `Run \`${TEST_CMD}\` (plus this repo's linters)`
-    const SCENARIO_RUN = IS_ACCEPTANCE ? ' Include every acceptance scenario of this change, by its test id.' : ''
-    const RUN = `${CTX}\n${RUN_INSTR} for this change${SCENARIO_RUN} and write ${PHASE_DIR}/test-lint.md.${PEEL_NOTE}${PEEL_SCOPE}\nReport every real failure precisely (target + test + error).`
-    const MAX = 2
-    for (let i = 1; i <= MAX; i++) {
-      test = await agent(RUN, { agentType: 'workflow:test-runner', ...opt('run'), phase: 'Test', label: `test #${i}:${SCOPE}`, schema: TEST_SCHEMA })
-      if (!test || !test.ran) {
-        const reason = (test && test.summary) || 'test runner could not execute (environment/infra issue)'
-        log(`Tests could not run — escalating instead of continuing unverified: ${reason}`)
-        escalate('test-lint', reason)
-        result.skipped.push('test-lint')
-        break
-      }
-      if (test.passed) { log(`Tests green on attempt ${i}.`); break }
-      log(`Test attempt ${i} failed: ${test.summary}`)
-      if (i === MAX) {
-        log(`Test attempt ${i}: tests still failing after max attempts.`)
-        escalate('build', `unresolved test failures after ${MAX} attempts: ${(test.failures || []).map((f) => f.test).join('; ') || test.summary}`)
-        break
-      }
-      // reconcile: the implementer decides whether the code or the test is wrong, then the harness re-runs tests.
-      await agent(`${CTX}\nThe tests failed. Fix ONLY what's needed, faithful to ${PHASE_DIR}/code-design.md: the code if it's wrong, the test if the test is wrong. Then stop; the harness re-runs tests.\nFailures:\n${JSON.stringify(test.failures, null, 2)}`,
-        { agentType: 'workflow:implementer', ...opt('code'), phase: 'Test', label: `fix #${i}:${SCOPE}`, schema: GATE_SCHEMA })
-    }
-    result.testsVerified = !!(test && test.ran && test.passed)
-    result.stageGates['test-lint'] = test
+    const t = await testUntilGreen('Test')
+    result.testsVerified = !!(t && t.ran && t.passed)
+    result.stageGates['test-lint'] = t
+    if (t && !t.ran) result.skipped.push('test-lint')
   }
 }
 
-// ============ REVIEW (commits on pass; bounded fix loop) ============
+// ============ REVIEW (commits when clean; fix, re-test and re-review, bounded) ============
 let review = null
 if (todo('review') && !result.escalation) {
   phase('Review')
-  const JUDGE = IS_ACCEPTANCE
-    ? '(2) every scenario in spec.md is checked and passes, and everything the change does maps to a scenario or to a unit test when no user can reach it. Look through the available skills for any about reviewing acceptance tests, and apply them to the test cases, domain language, drivers and stubs.'
-    : '(2) every spec.md + code-design acceptance criterion met.'
-  const ALREADY = IS_ACCEPTANCE ? ' The cycles already committed their work, so commit only what is still uncommitted, and if nothing is, set committed=true.' : ''
-  const RUN = `${CTX}\nStrict senior review. Inspect \`git -C ${WORKDIR} diff ${BASE_REF} -- ${APP_DIR}\` plus new untracked files. Judge: (1) no regressions/bugs, ${JUDGE}${ALREADY} Write ${PHASE_DIR}/review.md. If clean, COMMIT the change (stage only this change's files — the code/test/doc files, including any ADR noted in code-design.md/architecture.md — never \`.workflow/\`, never unrelated edits). If a fix is a design decision, set escalate=true.`
-  // After a fix round, re-check ONLY the fixed findings instead of a full re-review — the first pass already
-  // derived the acceptance-criteria coverage map, and the harness already re-runs tests below.
-  const verifyRun = (crits) => `${CTX}\nFocused re-check, not a full review: a fix was applied for the CRITICAL findings below. Re-inspect only the touched files/lines in \`git -C ${WORKDIR} diff ${BASE_REF} -- ${APP_DIR}\` to confirm each is actually resolved and the fix didn't introduce an obvious new critical nearby. Do not re-derive the full acceptance-criteria coverage map — the first pass already did that. Write ${PHASE_DIR}/review.md. If resolved, COMMIT the change (stage only this change's files — the code/test/doc files, including any ADR noted in code-design.md/architecture.md — never \`.workflow/\`, never unrelated edits). If a fix is a design decision, set escalate=true.\nFindings to verify:\n${JSON.stringify(crits, null, 2)}`
-  const MAX = 2
-  let prevCriticals = null
-  for (let i = 1; i <= MAX; i++) {
-    const prompt = prevCriticals ? verifyRun(prevCriticals) : RUN
-    review = await agent(prompt, { agentType: 'workflow:reviewer', ...opt('review'), phase: 'Review', label: `review #${i}:${SCOPE}`, schema: REVIEW_SCHEMA })
+  const MAX_REVIEW = 2
+  let fixed = null
+  for (let i = 1; i <= MAX_REVIEW; i++) {
+    const again = fixed ? `\nThis is a re-review: these critical findings were fixed since the last one, so confirm each is resolved and look for anything the fixes broke.\n${JSON.stringify(fixed, null, 2)}` : ''
+    const already = IS_ACCEPTANCE ? '\nThe cycles already committed their work, so commit only what is still uncommitted, and set committed=true if nothing is.' : ''
+    review = await agent(`${CTX}\nReview this change and write ${PHASE_DIR}/review.md; commit it if it's clean.${already}${again}`,
+      { agentType: 'workflow:reviewer', ...opt('review'), phase: 'Review', label: `review #${i}:${SCOPE}`, schema: REVIEW_SCHEMA })
     result.openFindings = (review && review.findings) || []
     if (review && review.committed) result.committed = true
-    const criticals = ((review && review.findings) || []).filter((f) => f.severity === 'critical')
-    if (review && review.escalate) { escalate('code-design', review.summary || 'review needs a design decision'); break }
+    if (review && review.escalate) { escalate('code-design', review.summary || 'the review needs a design decision'); break }
+    const criticals = result.openFindings.filter((f) => f.severity === 'critical')
     if (!criticals.length) { log(`Review #${i}: clean.`); break }
-    if (i === MAX) { log(`Review #${i}: ${criticals.length} critical finding(s) remain after max attempts.`); escalate('build', `unresolved critical findings: ${criticals.map((c) => c.title).join('; ')}`); break }
-    log(`Review #${i}: ${criticals.length} critical — applying fixes.`)
-    await agent(`${CTX}\nApply fixes for these CRITICAL findings, minimal and faithful to ${PHASE_DIR}/code-design.md. Then stop.\n${JSON.stringify(criticals, null, 2)}`,
-      { agentType: 'workflow:implementer', ...opt('code'), phase: 'Review', label: `review-fix #${i}:${SCOPE}`, schema: GATE_SCHEMA })
+    if (i === MAX_REVIEW) { escalate('build', `unresolved critical findings: ${criticals.map((c) => c.title).join('; ')}`); break }
+    log(`Review #${i}: ${criticals.length} critical, fixing.`)
+    await implement(`Fix these critical review findings, keeping the fix minimal.\n${JSON.stringify(criticals, null, 2)}`, 'Review', `review-fix #${i}`)
     if (TEST_CMD && result.testsVerified) {
-      const RERUN_INSTR = IS_PEEL
-        ? 'This repo uses peel. Re-determine which peel targets apply (same scoping as before) and re-run them together in ONE `peel test -t ...` invocation'
-        : `Re-run \`${TEST_CMD}\``
-      const t = await agent(`${CTX}\n${RERUN_INSTR} after the fix; write ${PHASE_DIR}/test-lint.md.${PEEL_NOTE}${PEEL_SCOPE}`,
-        { agentType: 'workflow:test-runner', ...opt('run'), phase: 'Review', label: `re-test #${i}:${SCOPE}`, schema: TEST_SCHEMA })
-      if (t && t.ran && !t.passed) {
-        await agent(`${CTX}\nThe tests failed after the review fix. Fix the code or the test, whichever is wrong.\n${JSON.stringify(t.failures, null, 2)}`,
-          { agentType: 'workflow:implementer', ...opt('code'), phase: 'Review', label: `re-fix #${i}`, schema: GATE_SCHEMA })
-      } else if (t && !t.ran) {
-        const reason = t.summary || 'test runner could not execute during the post-review re-test (environment/infra issue)'
-        log(`Re-test could not run — escalating: ${reason}`)
-        escalate('test-lint', reason)
-        break
-      }
+      await testUntilGreen('Review')
+      if (result.escalation) break
     }
-    prevCriticals = criticals
+    fixed = criticals
   }
   result.stageGates.review = review
 }
 
-// Don't ship the PR unless the change is review-clean AND committed (or review already passed in a prior run),
-// and we're not escalating. clean-but-not-committed must NOT proceed to a PR on uncommitted code.
-const reviewPassed = !result.escalation && (todo('review')
-  ? !!(review && review.clean && review.committed)
-  : true)
+// Open the PR only on committed, review-clean code (or when review passed in an earlier run).
+const reviewPassed = !result.escalation && (todo('review') ? !!(review && review.clean && review.committed) : true)
 if (todo('review') && review && review.clean && !review.committed) {
-  log('Review clean but commit did NOT happen — holding the PR. Investigate before shipping.')
+  log('Review clean but nothing was committed, so the PR is held. Investigate before shipping.')
 }
 
 // ============ PR (draft, authors its own QA section) ============
-if (todo('pr') && reviewPassed && !result.escalation) {
+if (todo('pr') && reviewPassed) {
   phase('PR')
-  const COMMIT_NOTE = result.committed
-    ? `First ensure every file of this change is committed — if any change files are still uncommitted, commit them now (scoped to this change's code/test/doc files; never \`.workflow/\`, never unrelated edits). Then `
-    : `Nothing has been committed yet (the review stage was skipped). FIRST commit this change yourself — stage only this change's code/test/doc files (never \`.workflow/\`, never \`git add -A\`, never unrelated edits) and commit with a concise why-focused message (no Claude attribution). Then `
-  const pr = await agent(`${CTX}\n(Override: the PR stage writes NO file — return opened+committed+url as your structured output.)\n${COMMIT_NOTE}push the branch and open a DRAFT PR against main using the repo's pull_request_template.md. Why-first description; changes in plain English (no file paths); decide and write your own manual-QA section per your instructions.`,
+  const commitNote = result.committed ? '' : '\nNothing is committed yet because the review stage was skipped, so commit the change first.'
+  const pr = await agent(`${CTX}\nOpen the draft PR for this change. This stage writes no file: return opened, committed and url as your structured output.${commitNote}`,
     { agentType: 'workflow:pr-author', ...opt('pr'), phase: 'PR', label: `pr:${SCOPE}`, schema: PR_SCHEMA })
   if (pr && pr.committed) result.committed = true
   if (pr && pr.opened) { result.prUrl = pr.url || null; log(`Draft PR: ${pr.url || '(opened)'}`) }
@@ -250,7 +216,7 @@ if (todo('pr') && reviewPassed && !result.escalation) {
 }
 
 if (!result.escalation && !result.committed && !result.prUrl) {
-  log('Light build complete — changes are in the working tree, uncommitted (no review or PR ran). Review and commit when ready.')
+  log('Light build complete: the changes are in the working tree, uncommitted, because no review or PR ran.')
 }
 if (result.escalation) log(`ESCALATION → ${result.escalation.returnTo}: ${result.escalation.reason}`)
 return result

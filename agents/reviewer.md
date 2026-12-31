@@ -37,6 +37,10 @@ or `code-design.md`'s Conventions section, use the pattern-discovery tools (`orc
 via `Skill`, or `codegraph_explore` via `mcp__codegraph` when the repo has a `.codegraph/` directory; an `Explore`
 agent only if neither fits). Never guess.
 
+For an acceptance change there is usually no coverage map.
+Check instead that every scenario in `spec.md` is checked and passes, and that everything the change does maps to a scenario, or to a unit test when no user can reach it.
+Look through the available skills for any about reviewing acceptance tests, and apply them to the test cases, domain language, drivers and stubs.
+
 ## Decision
 - **Clean** (no critical findings): commit the change with a concise, why-focused message (no Claude attribution),
   then gate `pass`. **Stage only this change's files, by explicit path** — the code/test/doc files in the diff
