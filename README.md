@@ -111,7 +111,6 @@ An acceptance change is built test-first, one scenario at a time, and code desig
 /workflow:propose              # brainstorm the scenarios and domain words; you write the test cases
 /workflow:build                # one red → green → refactor cycle for the next unchecked scenario
 /workflow:build <test ids>|all #   …or several cycles, one after another
-/workflow:build auto           #   …and refactor without asking first
 /workflow:build refactor       # another refactor step on top of the latest commit
 /workflow:build finish         # test/lint, review and the draft PR, over the whole change
 ```

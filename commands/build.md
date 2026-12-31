@@ -1,6 +1,6 @@
 ---
 description: Build a change. A doc change runs the background loop (implement with tests, test/lint, review, draft PR); an acceptance change runs red → green → refactor cycles in this session.
-argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: build test-lint review pr. Acceptance change: [test ids | all] [auto] | refactor | finish
+argument-hint: [change slug] [full | light | only <stages> | skip <stages>] — stages: build test-lint review pr. Acceptance change: [test ids | all] | refactor | finish
 ---
 
 # /workflow:build
@@ -79,7 +79,7 @@ You commit after each green and each refactor, so the user can follow along and 
    - `refactor`: only a refactor step (E) on top of the latest commit;
    - `finish`: section G.
    If no unchecked scenario has a test id, tell the user the next step is to write a test case, with `/workflow:propose` to brainstorm it, and stop.
-3. The refactor mode is `auto` when `$ARGUMENTS` has `auto`, else the change's `refactor` field in `state.json`, which defaults to `propose`.
+3. The refactor mode is the change's `refactor` field in `state.json`, which defaults to `propose`.
 
 ### B. Prepare (once per invocation)
 1. Resolve the test runner, `appDir`, `workdir` and `models` as in section 1 steps 3 and 5, and set `stages.build` to `in_progress`.

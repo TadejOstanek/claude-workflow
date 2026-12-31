@@ -78,7 +78,6 @@ The PR stage writes no file, and `/workflow:build` reports its link.
   Set it back to `pending` to run `/workflow:design` for an acceptance change anyway.
 - `refactor` (acceptance changes only) is `propose` or `auto`, and a missing value means `propose`.
   With `propose`, `/workflow:build` proposes each refactor and waits for the user's approval, and with `auto` it refactors without asking.
-  `/workflow:build auto` overrides it for one run.
 - For an acceptance change, `build` stays `in_progress` while `/workflow:build` runs one red → green → refactor cycle per scenario, committing each green and each refactor.
   `spec.md`'s checked Scenarios record which ones are built.
   `/workflow:build finish` sets `build` to `done` and runs `test-lint`, `review` and `pr` over the whole change, so the draft PR opens only when the user asks.
