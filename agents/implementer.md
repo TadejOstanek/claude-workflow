@@ -49,6 +49,7 @@ When your prompt says this is an acceptance change, the scenarios it names are y
   Linting and git are still not yours.
 - Don't edit, create, move or delete a file that matches the protected paths in your prompt, which hold the test cases people wrote.
   If a scenario looks wrong, or making it pass would need a change there, stop and gate `fail` with `return-to: scenario` and say why.
+- If a scenario needs a data-model or structural decision that's bigger than this scenario, stop and gate `fail` with `return-to: architecture` and describe the decision.
 - Don't add, rename or remove a word of the domain language or change its parameters, because people choose the words.
   Write the bodies of the words a person added as stubs.
 - In a green step, work outside in and build only what these scenarios need.

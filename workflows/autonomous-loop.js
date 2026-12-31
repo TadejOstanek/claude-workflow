@@ -23,8 +23,8 @@ const BASE_REF = A.baseRef || 'main'
 const APP_DIR = A.appDir || '.'
 const TEST_CMD = A.testCmd || null
 const IS_PEEL = A.isPeel === true || (TEST_CMD || '').startsWith('peel')
-// An acceptance change arrives here only to ship: /workflow:atdd-cycle already built and committed it.
-const IS_ACCEPTANCE = A.specKind === 'acceptance'
+// An atdd-cycle change arrives here only to ship: its cycles already built and committed it.
+const IS_ACCEPTANCE = A.flow === 'atdd-cycle'
 const ALL_SCENARIOS = Array.isArray(A.allScenarios) ? A.allScenarios : []
 const PROTECTED = Array.isArray(A.protectedPaths) ? A.protectedPaths : []
 

@@ -28,6 +28,6 @@ Non-interactive stages also return the gate as structured output, and `/workflow
 
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/state-and-layout.md`: the unit of work, the `.workflow/` layout, the `state.json` schema and resume.
   Read by every command that touches `state.json`.
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md`: checkout safety and branch provisioning, read by `build`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/git-safety.md`: checkout safety, branch provisioning and protected paths, read by `build` and `atdd-cycle`.
 - `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/test-runner-detection.md`: detecting a repo's test command, read by `build` and `review-pr`.
-- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md`: per-role model and effort, read by `build` and `design`.
+- `${CLAUDE_PLUGIN_ROOT}/skills/workflow-conventions/reference/models.md`: per-role model and effort, read by `build`, `atdd-cycle` and `design`.

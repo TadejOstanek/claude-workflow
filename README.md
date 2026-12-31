@@ -1,83 +1,61 @@
 # workflow
 
-A resumable, multi-agent development workflow for Claude Code.
-It walks a feature, refactor or bug fix through a few stages, hands off between them through files in `.workflow/`, and asks you only where a decision is yours.
+Development workflows for Claude Code, which hand off through files in `.workflow/`, resume in a new session, and ask you only where a decision is yours.
+There are three, and they share the same agents, skills and conventions:
+
+- `/workflow:one-shot` specifies and designs a change up front, then builds it in one go in the background.
+  It's for work with no behaviour a user can observe, such as a refactor or plumbing, and for repos without acceptance tests.
+- `/workflow:atdd-cycle` builds a change test-first in a repo with acceptance tests, one scenario at a time: you write each test case, and it builds, commits and refactors until the scenario passes.
+- `/workflow:side-task` makes a small change in a separate worktree and opens a PR, without touching your current work.
 
 The unit of work is a change, which is one PR.
-Bigger work is an epic, which `/workflow:arch` breaks into several changes.
+For work that spans several PRs, `/workflow:epic` plans the whole thing first and breaks it into changes, each of which then runs as a one-shot change or an ATDD cycle.
 
-## Two kinds of change
-
-Each change is specified one of two ways, chosen per change as its `spec` in `state.json`, and an epic can mix both.
-
-An `acceptance` change is specified by acceptance tests that people write, in a repo that has an acceptance-test suite.
-It's for anything with behaviour a user can observe.
-`spec.md` only lists the change's scenarios and points at their test cases, and the change is built test-first, one scenario at a time.
-The workflow finds the repo's own acceptance-test skills and follows them, and never edits a test case.
-
-A `doc` change is specified by `spec.md`'s acceptance criteria and built in one go from an up-front code design.
-It's for work with no behaviour a user can observe, such as a refactor or plumbing, and for repos without acceptance tests.
-
-`/workflow:start` proposes the kind, and you confirm it.
-
-## Stages
-
-| Stage | Command | Acceptance change | Doc change |
-|------|------|-----|--------|
-| Propose | `/workflow:propose` | brainstorm the scenarios and domain words with you; you write the test cases; `spec.md` lists them | talk through the why and the acceptance criteria into `spec.md` |
-| Architecture | `/workflow:arch` | data model and structural fit, into `architecture.md` (skippable) | same |
-| Code design | `/workflow:design` | skipped by default, because the design emerges while iterating | interfaces and test behaviours into `code-design.md`, pressure-tested by the `design-critic` agent |
-| Build | `/workflow:atdd-cycle` for acceptance, `/workflow:build` for doc | red → green → refactor per scenario, guided in your session, each green and refactor committed | implement with tests, in the background loop |
-| Ship | `/workflow:build` | test and lint, review and draft PR over the whole change, when you ask | test and lint, review and commit, draft PR, in the same loop |
-
-Propose also seeds `references.md`, a running list of the files that matter, which every later stage appends to.
-For an epic, `/workflow:arch` first runs once for the whole epic, to capture its intent and break it into changes, and each change then runs the stages above.
-
-The build stages run as subagents: `implementer` writes the code and its unit tests, `test-runner` runs the tests and linters, `reviewer` reviews and commits, and `pr-author` opens the draft PR with its own manual-QA section.
-
-## Use
+## One-shot
 
 ```
-/workflow:start <what you want to build>   # scaffolds .workflow/<feature>/, picks single change or epic and the spec kind
-/workflow:start                            # status and the next command
-```
-
-An acceptance change:
-
-```
-/workflow:propose              # brainstorm the scenarios and domain words; you write the test cases
-/workflow:atdd-cycle                # one red → green → refactor cycle for the next unchecked scenario
-/workflow:atdd-cycle <test ids>|all #   …or several cycles, one after another
-/workflow:atdd-cycle refactor       # another refactor step on top of the latest commit
-/workflow:build                     # test/lint, review and the draft PR, over the whole change
-```
-
-Each cycle first confirms the scenario fails for the right reason.
-The implementer then builds the plumbing and the missing behaviour, with unit tests, running the scenario until it passes, and the test-runner checks it with the unit tests and linters.
-The green step is committed together with your test case.
-By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own; set `"refactor": "auto"` on the change to stop being asked.
-`/workflow:atdd-cycle` reads the repo's deny rules for edits and checks before every commit that no file under them changed, and `/workflow:build` checks the same after the review.
-Run `/workflow:propose` again to plan the next scenario.
-
-A doc change:
-
-```
-/workflow:propose              # spec.md: why and acceptance criteria
-/workflow:arch                 # data model and structural fit (skip if there's none)
-/workflow:design               # interfaces and tests → code-design.md
-/workflow:build                # the background loop, running every stage not yet done
+/workflow:one-shot <what you want to build>   # scaffolds .workflow/<feature>/
+/workflow:propose      # spec.md: the why and acceptance criteria
+/workflow:arch         # data model and structural fit → architecture.md (skip if there's none)
+/workflow:design       # interfaces and test behaviours → code-design.md, pressure-tested by the design-critic agent
+/workflow:build        # the background loop: implement with tests, test and lint, review and commit, draft PR
+/workflow:one-shot     # status and the next command
 ```
 
 The loop runs in the background (watch it with `/workflows`), loops on test and review failures, and escalates to you only when a decision is needed.
-`review` commits when it runs, otherwise `pr` does.
-To re-run a stage, set it back to `pending` in `state.json`, and to skip one, set it to `na`; with `review` and `pr` both skipped, the change stays uncommitted.
-
-For an epic, run `/workflow:arch` right after start to break it into changes, then the stages above per change.
-
-Each command re-reads `.workflow/`, so nothing depends on the session.
-Once a stage is done, its own command won't run it again, except `/workflow:propose` for an acceptance change, which adds scenarios.
-A later stage can still edit an earlier doc in place, after asking you.
+It runs every stage that isn't `done` or `na` in `state.json`: set a stage back to `pending` to re-run it, or to `na` to skip it.
+`review` commits when it runs, otherwise `pr` does, and with both skipped the change stays uncommitted.
+Once a stage is done its own command won't run it again, but a later stage can edit an earlier doc in place after asking you.
 Once the review has committed a change, treat it as landed and make further fixes outside the workflow.
+
+## ATDD cycle
+
+```
+/workflow:atdd-cycle <what you want to build>  # scaffolds the change and brainstorms its first scenario
+/workflow:atdd-cycle                           # the next step: build the scenario you wrote, or brainstorm the next one
+/workflow:atdd-cycle <test ids>|all            # build several scenarios, one cycle each
+/workflow:atdd-cycle plan                      # brainstorm the next scenario even though one is ready
+/workflow:atdd-cycle refactor                  # another refactor step on top of the latest commit
+/workflow:atdd-cycle finish                    # test and lint, review and the draft PR, over the whole change
+/workflow:arch                                 # optional, when a scenario shows the data model needs thinking through
+```
+
+Each run either brainstorms the next scenario and its domain words with you, or builds the one you wrote.
+Claude never writes a test case: it finds the repo's own acceptance-test skills and follows them.
+Building one confirms it fails for the right reason, then the implementer builds the plumbing and the missing behaviour, with unit tests, running the scenario until it passes, and the test-runner checks it with the unit tests and linters.
+The green step is committed together with your test case.
+By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own; set `"refactor": "auto"` on the change to stop being asked.
+Before every commit it checks, against the repo's deny rules for edits, that no agent changed a test case.
+The draft PR opens only when you run `finish`.
+
+## Epic
+
+```
+/workflow:epic <what you want to build>   # the epic's intent, architecture and breakdown into changes
+/workflow:epic                            # status, with each change's next command
+```
+
+Each change in the breakdown is marked `one-shot` or `atdd-cycle`, and you then run it with `/workflow:propose <change>` or `/workflow:atdd-cycle <change>`.
 
 ## Models
 

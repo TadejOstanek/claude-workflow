@@ -1,15 +1,16 @@
 ---
 name: architectural-design
-description: Methodology for the workflow's Architectural Design stage — decide how a change (or epic) fits the existing codebase and its data model, and (for an epic) how it breaks into changes (PRs). Use when running /workflow:arch.
+description: Methodology for the workflow's Architectural Design stage — decide how a change (or epic) fits the existing codebase and its data model, and (for an epic) how it breaks into changes (PRs). Use when running /workflow:arch or /workflow:epic.
 ---
 
 # Architectural design stage
 
 Goal: agree how the work fits the existing codebase, its structure and above all its data model, before code-level design (function and class names belong to `/workflow:design`).
-`/workflow:arch` picks one of two shapes:
-- Single change (`mode:"single"`): the data model and structural fit for one change, after `/workflow:propose` and before `/workflow:design`, with no change breakdown.
+There are two shapes:
+- Single change (`/workflow:arch`): the data model and structural fit for one change, with no change breakdown.
+  In a one-shot change it runs after `/workflow:propose` and before `/workflow:design`; in an ATDD change, when a scenario calls for it, using what the built scenarios showed.
   Its input is the change's `spec.md`.
-- Epic (`mode:"epic"`): run first, with the same method, plus it captures the epic intent and breaks the work into changes (one PR each).
+- Epic (`/workflow:epic`): run first, with the same method, plus it captures the epic intent and breaks the work into changes (one PR each).
   Its input is the workflow `title`/description, since there is no epic spec file.
 
 ## Method

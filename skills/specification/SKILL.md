@@ -1,12 +1,12 @@
 ---
 name: specification
-description: Methodology for the workflow's spec stage — establish the why and the testable acceptance criteria of a change with the user before any code or design. Use when running /workflow:propose.
+description: Methodology for the workflow's spec stage — establish the why and the testable acceptance criteria of a change with the user before any code or design, or for an ATDD change the why and its scenarios. Use when running /workflow:propose, or brainstorming a scenario in /workflow:atdd-cycle.
 ---
 
 # Specification stage
 
 Goal: reach shared understanding of why and what, not how, so that only what's actually needed gets built.
-`/workflow:propose` writes the result to `.workflow/<feature>/<change-slug>/spec.md`.
+`/workflow:propose` (for a one-shot change) or `/workflow:atdd-cycle` (for an ATDD change) writes the result to `.workflow/<feature>/<change-slug>/spec.md`.
 It runs for every change, technical or behavioural; the change type sets the altitude of the acceptance criteria.
 
 ## Method
@@ -21,8 +21,8 @@ It runs for every change, technical or behavioural; the change type sets the alt
 - If relevant information likely lives elsewhere (another repo, a ticket, a doc, a person), ask the user for a pointer rather than guessing.
 - Code is for grounding facts, not design: keep field names, function names and internals out of `spec.md`.
 
-## An `acceptance` change
-When the change's `spec` is `acceptance`, the spec is the acceptance tests people write, and this stage helps them write those tests.
+## An ATDD change
+When the change's `flow` is `atdd-cycle`, the spec is the acceptance tests people write, and this method helps them write those tests.
 Orient and talk through the Why as above, then work on the scenarios with the user.
 - Before talking about scenarios, look through the available skills for any about acceptance tests, and read whatever docs they point to.
   They hold this repo's rules for test cases and the domain language, and what you may and may not write, so follow them over anything here.
@@ -34,7 +34,7 @@ Orient and talk through the Why as above, then work on the scenarios with the us
   When the user has written a test case, add its id to the entry, after checking that the test exists.
 - A requirement that no user can reach doesn't belong in a scenario.
   Tell the user, and record it in the Why as something unit tests will cover, so it isn't dropped.
-- The stage can be run again on the same change to plan and add more scenarios, because the user may build one scenario before writing the next.
+- `/workflow:atdd-cycle` comes back here before each new scenario, so plan the next one in light of what the built ones taught, and don't remove or uncheck a checked scenario unless the user asks.
 
 ## Don't drop a requirement
 Record everything the user gives you (a constraint, an acceptance criterion, a non-goal, a whole detailed spec) completely and explicitly in `spec.md`.
@@ -85,8 +85,8 @@ Existing tests make good anchors: mirror their intent, not their syntax.
 Acceptance criteria use checkboxes per `workflow:workflow-conventions`.
 Add no other sections.
 
-## Output: `spec.md` for an `acceptance` change
-When the change's `spec` is `acceptance`, the human-written acceptance tests are the spec of record, and `spec.md` only points at them:
+## Output: `spec.md` for an ATDD change
+When the change's `flow` is `atdd-cycle`, the human-written acceptance tests are the spec of record, and `spec.md` only points at them:
 ```
 ## Why
 <context/motivation — why this exists, what's broken or missing today>
@@ -108,4 +108,4 @@ Later stages append their own lines tagged with their stage name, and don't rewr
 
 ## Done when
 `spec.md` and `references.md` both exist.
-For an `acceptance` change, `spec.md` also needs at least one scenario whose test case exists.
+For an ATDD change, `spec.md` needs a Why and at least one scenario.
