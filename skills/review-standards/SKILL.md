@@ -68,6 +68,15 @@ Check specifically:
 
 Use the existing severities: a real layering violation or hard-rule break is `critical` or `major`; a style preference is `minor` or `nit`, or dropped per the false-positive discipline.
 
+## Judging against repo guides
+
+A repo may carry its own review guides, such as skills, ADRs and `CLAUDE.md` files.
+When one is handed to you for a dimension, its rules are the standard for that dimension.
+Cite the guide path and the rule in the finding's `rule`, and quote or name the rule's heading so a verifier can check it.
+A rule the guide doesn't state isn't a rule: opinions that go beyond the guide are dropped for a guide-only dimension.
+Guides are read as they are on the PR branch, so a rule the PR adds applies to the PR itself.
+Severity follows the guide's own wording, so a "must" or "never" is `critical` or `major` and a "prefer" is `minor`.
+
 ## Follow-up suggestions (non-blocking)
 
 These are separate from findings and never carry a severity or affect the verdict or a commit.

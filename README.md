@@ -84,10 +84,16 @@ Or add to `~/.claude/settings.json`:
 
 ## Reviewing a PR (standalone)
 
-Separate from the change pipeline, `/workflow:review-pr <PR link or number>` reviews **any** GitHub PR — typically a
-coworker's — with special attention to whether the code actually satisfies its spec, assembled from whatever's
-available: any doc/markdown files the PR changed, its PR description, and text you paste in from the story when
-asked. It also runs the full general review (correctness, conventions, concurrency/data-integrity).
+Separate from the change pipeline, `/workflow:review-pr <PR link or number>` reviews **any** GitHub PR, typically a coworker's.
+You choose the dimensions it reviews along, and it reviews each one against the repo's own guides where they exist.
+
+A dimension is a lens on the diff, and it can carry guides: the repo's own rules for that lens.
+The generic dimensions are spec-satisfaction, correctness, conventions, testing and security.
+Spec-satisfaction is assembled from whatever is available: doc or markdown files the PR changed, its description, the Shortcut stories it links (read through the `short` CLI), and text you paste when no story could be read.
+The repo's guides (skills with their `paths` and `when_to_use`, `.claude/review-guides/`, ADRs) either attach to a generic dimension or add one of their own, such as acceptance-tests, concurrency or readability.
+Each guide belongs to one dimension.
+Guides are read as they are on the PR branch, so a rule the PR adds applies to it.
+A guide the PR changes is flagged in the report, because a human should check those changes by hand.
 
 ```
 /workflow:review-pr 1234                    # terminal report
@@ -95,12 +101,18 @@ asked. It also runs the full general review (correctness, conventions, concurren
 /workflow:review-pr 1234 --model sonnet      # agents inherit your session's model; this drops them all to sonnet
 ```
 
-It checks the PR out into a throwaway git **worktree** (never touching your branch or working tree), fans out
-parallel finder agents by dimension, **adversarially verifies** each finding (dropping false positives), dedups, and
-prints a severity-ranked report — then removes the worktree. It's **read-only**: the only thing it ever writes is the
-optional `--comment`. If nothing spec-like turns up — no docs changed, an empty PR description, and you decline to
-paste anything in — the spec dimension is skipped and the rest still runs. This command keeps **no** `.workflow/`
-state — it's a one-shot review.
+The flow has two steps that involve you.
+A cheap routing step shows which guides it found and which dimension each belongs to.
+You then pick the dimensions to run, and nothing expensive starts before that.
+
+It checks the PR out into a throwaway git **worktree** (never touching your branch or working tree).
+It fans out one finder per chosen dimension, **adversarially verifies** each finding (dropping false positives), dedups, and prints a severity-ranked report.
+Findings from a guide dimension must cite the rule they apply, and the verifier checks that the rule exists.
+The report lists the dimensions that ran with their guides, so you can tell repo-specific review from generic review.
+Then it removes the worktree.
+It's **read-only**: the only thing it ever writes is the optional `--comment`.
+If nothing spec-like turns up (no docs changed, an empty PR description, and you decline to paste anything in), spec-satisfaction isn't offered.
+This command keeps **no** `.workflow/` state, so it's a one-shot review.
 
 ## Working on something small (standalone)
 
