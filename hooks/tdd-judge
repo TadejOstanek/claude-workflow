@@ -3,9 +3,10 @@
 
 As a PreToolUse hook (no arguments) it judges a pending Write/Edit/MultiEdit/NotebookEdit against the
 unit-tdd skill's rules, with an LLM called through `claude -p`, when TDD is on for the session.
-With an argument it manages the session's marker: `tdd-judge on|off|status [session_id]`.
+With an argument it manages the session's marker: `tdd-judge on [--subagents-only] | off | status [session_id]`.
+A subagent's hook payload carries the parent's session_id, so one marker covers the session and every agent it spawns.
 
-Standard library only. See docs/reference/unit-tdd-plan.md.
+Standard library only, so it runs wherever the plugin is installed.
 """
 import json
 import os
@@ -250,6 +251,8 @@ def recent_events(path, pending_id, max_events, max_chars, in_subagent=False):
                 if t == "text" and c.get("text", "").strip():
                     who = user_kind(c["text"], in_subagent) if kind == "user" else "agent said"
                     events.append({"kind": who, "text": c["text"]})
+                # The previous call's result is always on disk when the hook fires, but the pending call itself
+                # sometimes is and sometimes isn't, so it's skipped here and taken from the payload instead.
                 elif t == "tool_use" and c.get("id") != pending_id:
                     ev = {"kind": "tool call", "tool": c.get("name"), "input": c.get("input"), "result": None}
                     by_id[c.get("id")] = ev
@@ -316,6 +319,10 @@ def parse_verdict(text):
 
 
 def call_judge(prompt, model, timeout):
+    # --setting-sources user keeps the apiKeyHelper and env a Bedrock proxy needs, which --bare and the Agent
+    # SDK's settingSources: [] both drop. --system-prompt and --strict-mcp-config keep the user's CLAUDE.md,
+    # memory, skill listing and MCP instructions out: without them a verdict costs ~89k input tokens, with
+    # them ~4k. Running from a temp dir keeps the repo's CLAUDE.md and project settings out.
     cmd = ["claude", "-p", "--output-format", "json", "--max-turns", "1", "--tools", "",
            "--no-session-persistence", "--setting-sources", "user", "--strict-mcp-config",
            "--disable-slash-commands", "--system-prompt", "You are a TDD judge. Reply only with the JSON object asked for.",
