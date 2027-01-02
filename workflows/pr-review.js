@@ -2,7 +2,7 @@ export const meta = {
   name: 'pr-review',
   description: 'Standalone adversarial PR review over the dimensions the user chose, each optionally reviewing against the repo\'s own guides → parallel finders → per-finding adversarial verify (drop REFUTED) → dedup + rank. Reviews an arbitrary GitHub PR from an isolated worktree; never edits or commits.',
   phases: [
-    { title: 'Finders', detail: 'one finder per chosen dimension over the PR diff, plus the spec auditor when chosen'},
+    { title: 'Finders', detail: 'one finder per chosen dimension over the PR diff, plus the spec audit when chosen'},
     { title: 'Verify', detail: 'one adversarial verifier per finding — CONFIRMED / PLAUSIBLE / REFUTED; drop REFUTED'},
     { title: 'Synthesis', detail: 'dedup near-duplicates across dimensions + overall summary'},
   ],
@@ -126,8 +126,8 @@ if (HAS_SPEC) {
   const userBlock = USER_SPEC ? `\nUser-provided spec/acceptance criteria (from the story):\n${USER_SPEC}` : ''
   finderThunks.push(async () => {
     const r = await agent(
-      `${CTX}\nAudit spec-satisfaction. ${docsLine}${bodyBlock}${storyBlock}${userBlock}\nTag each finding's \`criterion\`.`,
-      { agentType: 'workflow:spec-auditor', ...MODEL, phase: 'Finders', label: 'spec', schema: FINDER_SCHEMA })
+      `${CTX}\nAudit spec-satisfaction (your "Audit spec-satisfaction" role). ${docsLine}${bodyBlock}${storyBlock}${userBlock}\nTag each finding's \`criterion\`.`,
+      { agentType: 'workflow:pr-reviewer', ...MODEL, phase: 'Finders', label: 'spec', schema: FINDER_SCHEMA })
     return r && { ...r, dimension: 'spec' }
   })
 }

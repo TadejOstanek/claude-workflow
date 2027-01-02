@@ -76,7 +76,7 @@ The plan then holds only the generic dimensions, with no guides.
   The review applies these guides as changed, and the flag is how a human knows to check the changes themselves.
 - Every other changed `*.md` file counts as a spec source; collect their absolute paths as `specDocs`.
   A changed guide is never a spec source.
-  `spec-auditor` reads them itself.
+  `pr-reviewer` reads them itself in its spec audit.
 - `prBody` from step 2 is another source (may be empty).
 - Linked Shortcut stories are another.
   Look for story references in the PR body, the title and the head branch name: an `app.shortcut.com/.../story/<id>` link, `sc-<id>`, `[sc-<id>]` or `#<id>`.

@@ -1,11 +1,11 @@
 ---
 name: review-standards
-description: Shared review methodology for the workflow — severity vocabulary, judge priorities, false-positive discipline, and how to judge spec-satisfaction. Read by every reviewing agent (reviewer, spec-auditor, pr-reviewer) so each applies the same rubric instead of restating it.
+description: Shared review methodology for the workflow — severity vocabulary, judge priorities, false-positive discipline, and how to judge spec-satisfaction. Read by every reviewing agent (reviewer, pr-reviewer) so each applies the same rubric instead of restating it.
 ---
 
 # Review standards (shared rubric)
 
-The vocabulary and priorities every reviewing agent shares, whether you review the workflow's own change (`reviewer`) or an external PR (`spec-auditor`, `pr-reviewer`).
+The vocabulary and priorities every reviewing agent shares, whether you review the workflow's own change (`reviewer`) or an external PR (`pr-reviewer`).
 
 ## Judge, in priority order
 
@@ -47,7 +47,7 @@ Its acceptance-criteria coverage map is the traceability contract: for each row,
 Emit the map with `✓` (covered) or `✗` (gap).
 Any `✗` is critical.
 
-(b) Reviewing a PR with no `code-design.md` (`spec-auditor`, invoked from `workflow:review-pr`).
+(b) Reviewing a PR with no `code-design.md` (`pr-reviewer` in its spec audit, invoked from `workflow:review-pr`).
 Assemble the spec from what's available: any doc or markdown file the PR changed, the PR description (title and body), and anything the user pasted from the story or ticket.
 None of these need a particular format.
 Extract the discrete, testable claims each source makes, then build the claim → code/test mapping yourself from that combined spec and the diff.
