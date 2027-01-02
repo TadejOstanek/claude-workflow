@@ -2,7 +2,8 @@
 
 This is the plan for a home-grown, hook-enforced unit-test TDD loop in claude-workflow.
 It builds on [probity.md](probity.md), which describes the tool this borrows its ideas from, and it supersedes that document's §9.3 item 1 (ATDD out of scope) and its open questions where they are answered here.
-Steps 1 and 2 are done: the experiments' results are under "Experiment results", and the implementer now runs its own tests.
+Steps 1 to 3 are done: the experiments' results are under "Experiment results", the implementer now runs its own tests, and its rules live in the `implementing`, `acceptance-step` and `running-tests` skills.
+`unit-tdd` comes with the hook in step 4, because there is no TDD text to extract yet.
 The test-lint stage stays in the one-shot build as a final independent test and lint run, written to `test-lint.md` for the reviewer, with one fix round before the loop escalates.
 Nothing else is built yet.
 

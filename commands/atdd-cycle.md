@@ -56,7 +56,7 @@ Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothi
 - If it couldn't run, describe the environment problem and stop.
 
 ## 6. Green
-1. Spawn `workflow:implementer`, telling it that this is an acceptance change and giving it the change folder, `workdir`, `appDir`, whether the repo uses peel, the scenario's test id, the red failure and the protected paths.
+1. Spawn `workflow:implementer`, telling it that this is an acceptance change, naming the skills `workflow:implementing`, `workflow:acceptance-step` and `workflow:running-tests`, and giving it the change folder, `workdir`, `appDir`, whether the repo uses peel, the scenario's test id, the red failure and the protected paths.
    It works outside in and may run the scenario itself until it passes.
 2. If it stops with `return-to: scenario`, the scenario looks wrong or needs a change a person must make, so show its reason and let the user decide.
    If it stops with `return-to: architecture`, the scenario needs a data-model or structural decision, so suggest `/workflow:arch` and come back to the cycle afterwards.
@@ -74,7 +74,7 @@ Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothi
 1. In `propose` mode, read `git show HEAD` and the newest entry in `implementation.md`, and propose the clean-up in your reply, with why each item is worth it, or say nothing is worth cleaning up.
    The user approves it, changes it, skips it, or lets the implementer choose.
    If they skip it, go to section 8.
-2. Spawn `workflow:implementer` for a refactor step, with the agreed plan or, in `auto` mode, telling it to choose, plus the protected paths and every scenario of the change.
+2. Spawn `workflow:implementer` for a refactor step, naming the same skills as in 6.1, with the agreed plan or, in `auto` mode, telling it to choose, plus the protected paths and every scenario of the change.
    If it changes nothing, go to section 8.
 3. Check every scenario of the change with the test-runner as in 6.3, sending failures back to the implementer.
 4. Run the protected-path check as in 6.4, then commit the clean-up on its own, with a message that says why.

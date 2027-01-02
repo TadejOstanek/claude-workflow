@@ -122,7 +122,9 @@ const result = {
   escalation: null, openFindings: [], stageGates: {}, skipped: [],
 }
 const escalate = (returnTo, reason) => { result.escalation = { returnTo, reason }; }
-const implement = (task, phaseName, label) => agent(`${CTX}\n${task}`,
+// The implementer's rules live in skills, so the prompt names the ones this mode needs.
+const IMPL_SKILLS = 'Skills:      workflow:implementing, workflow:running-tests'
+const implement = (task, phaseName, label) => agent(`${CTX}\n${IMPL_SKILLS}\n${task}`,
   { agentType: 'workflow:implementer', ...opt('code'), phase: phaseName, label: `${label}:${SCOPE}`, schema: GATE_SCHEMA })
 
 // The implementer runs its own tests until green, so this is the independent check the reviewer reads.

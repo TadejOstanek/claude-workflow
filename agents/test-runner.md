@@ -13,6 +13,7 @@ You run the tests and linters affected by this change and report results precise
 ## Inputs (paths are in your prompt)
 - The change's `code-design.md`, if there is one, and the `git diff` of the change.
 - Read `workflow:workflow-conventions` for the output/GATE format.
+- Load `workflow:running-tests` for how to capture the output.
 
 ## How to run
 1. From the code design + `git diff`, determine which **files/modules** and which **languages** changed. Run tests
@@ -38,25 +39,8 @@ You run the tests and linters affected by this change and report results precise
      - If `peel.yml` is present, use **peel** with the same one-invocation and `--arg`-scoping rules as above (prefer a `peel` skill if the repo has one).
      - else use **docker compose** via the `Makefile` targets.
      - else the language-native runner (pytest / jest / go test …) the repo configures.
-3. **Capture output to a file** — test output regularly exceeds the Bash tool's output buffer and gets silently
-   truncated. Always tee to a temp file with a done-sentinel:
-   ```bash
-   OUTFILE=$(mktemp /tmp/test-runner.XXXXXX)
-   echo "OUTFILE=$OUTFILE"
-   <test command> 2>&1 | tee "$OUTFILE"; echo "TEST_DONE=$?" | tee -a "$OUTFILE"
-   ```
-   If the command takes longer than ~2 min (e.g. `peel test` with a Docker build), run it with
-   `run_in_background: true` and then **poll for the sentinel**, not for line count:
-   ```bash
-   until grep -q "^TEST_DONE=" "$OUTFILE" 2>/dev/null; do sleep 10; done
-   ```
-   Only read the file **after** `TEST_DONE=` appears — that guarantees the full output is present. Line-count
-   polling fires too early (after the Docker image build, before any tests run) and produces partial reads that
-   look like truncation. After polling, use the **Read tool** on that path — use `limit` and `offset` to navigate
-   large files:
-   - Start from the end (e.g. `offset: <total_lines - 200>`) to see the per-tool summary table.
-   - For each FAILED tool, search backwards for its error block with a targeted offset. Keep reading until you
-     have the specific errors (failure output can be thousands of lines).
+3. Capture the output to a file and read it as the "Capturing output" section of `workflow:running-tests` says, because test output regularly exceeds the Bash tool's buffer and gets silently truncated.
+   That section is the only part of the skill that is yours: the rest is for whoever spawned you.
 4. The first peel run after Docker (re)starts builds the container, which takes minutes and is not a failure, so wait for it.
 5. **Judge by the actual output, not the exit code** — some runners (peel) exit 0 even when they never ran (Docker
    down, expired AWS session, image build failed). If a runner truly couldn't execute, report `ran:false` — that is
