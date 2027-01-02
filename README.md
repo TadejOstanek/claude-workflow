@@ -63,6 +63,7 @@ Each subagent role has a model and an optional effort.
 The defaults for `code` (implementer), `run` (test-runner), `review` (reviewer) and `pr` (pr-author) live in `config/default-models.json`: sonnet, haiku, opus and sonnet.
 When a change is first scoped, they're copied into its `state.json` as `models`, where you can edit them for that change.
 `design-critic` has no default and inherits the session's model.
+The TDD judge's model is the `judge` role in the same file, haiku by default, and a repo's `workflow-tdd.json` can override it.
 
 ## Install (local / private)
 
@@ -134,6 +135,33 @@ Opening the PR itself is `/workflow:creating-pull-requests` — a generic, repo-
 /workflow:creating-pull-requests
 /workflow:creating-pull-requests ready   # open non-draft
 ```
+
+## Unit-test TDD (standalone)
+
+`/workflow:tdd on` turns on a red → green → refactor loop at the unit-test level for the current session, for example to practise TDD and learn from it.
+A `PreToolUse` hook sends each edit to a file in scope, with the editor's recent tool calls and results, to an LLM judge through `claude -p`.
+The judge blocks an edit that breaks the rules in the `unit-tdd` skill, such as production code before a test has been seen failing on an assertion, or two new tests in one write.
+The agent reads the reason and corrects course, and you can overrule a block by telling it to allow the edit.
+It holds for the session and every subagent it spawns, and costs nothing in sessions that don't turn it on.
+
+```
+/workflow:tdd on    # turn it on, offering to create workflow-tdd.json if the repo has none
+/workflow:tdd off   # stop judging edits
+/workflow:tdd       # whether it's on, and the scope
+```
+
+The scope lives in `workflow-tdd.json` at the repo root, which is personal, so add it to your global gitignore:
+
+```json
+{
+  "files": ["**/*.py", "!**/migrations/**", "!acceptance/**"],
+  "rules": "Project rules the judge adds, such as how this repo's test-runner reports a run."
+}
+```
+
+`model`, `maxEvents`, `maxContentChars`, `timeoutSeconds` and `debug` are optional, and with `debug` each verdict is logged to `/tmp/claude-workflow-tdd/<session id>.log`.
+Without the file the hook judges nothing.
+The hook needs only `python3` and the `claude` CLI.
 
 ## Layout (created in the target repo)
 
