@@ -3,7 +3,7 @@
 This is the plan for a home-grown, hook-enforced unit-test TDD loop in claude-workflow.
 It builds on [probity.md](probity.md), which describes the tool this borrows its ideas from, and it supersedes that document's §9.3 item 1 (ATDD out of scope) and its open questions where they are answered here.
 Steps 1 to 3 are done: the experiments' results are under "Experiment results", the implementer now runs its own tests, and its rules live in the `implementing`, `acceptance-step` and `running-tests` skills.
-`unit-tdd` comes with the hook in step 4, because there is no TDD text to extract yet.
+Step 4 is built: the `unit-tdd` skill, the `hooks/tdd-judge` hook and the standalone `/workflow:tdd` command, tried in headless sessions on a throwaway repo.
 The test-lint stage stays in the one-shot build as a final independent test and lint run, written to `test-lint.md` for the reviewer, with one fix round before the loop escalates.
 Nothing else is built yet.
 
@@ -84,13 +84,16 @@ On top of them:
 - A test-runner report in the transcript that names the failing test and its failure kind counts as an observed red, and a passing report counts as an observed green.
 - A failing acceptance test does not stand in for the unit test of the code being written, because acceptance tests are the outer loop.
 - A repo can extend the rules text for its own setup, such as its test-runner agent, as internal-products does today in `probity.config.ts`.
-  How a repo supplies that extension is an open question.
+  It goes in the `rules` field of the repo's `workflow-tdd.json` (see "Scope").
+- In a subagent's transcript the user-role messages are the spawning agent's task, not a human, so the hook labels them as such and the judge lets only a human's message overrule it.
+  The first subagent test showed why: the judge let an edit through because the parent agent's prompt said to skip tests.
 
 ### Scope
 
 The rule only judges files in scope, for example `**/*.py` without migrations, acceptance-test directories and generated files.
-Probity takes these globs from a config file in the repo.
-Where the globs and the rules extension live for us is an open question; a small config file at the repo root, or a section in the repo's own skills, are the candidates.
+The globs and the rules extension live in `workflow-tdd.json` at the repo root, which is personal and kept out of git by the user's global gitignore, in place of `probity.config.ts`.
+Its fields are `files` (globs relative to the repo root, where a leading `!` excludes), and the optional `rules`, `model`, `maxEvents`, `maxContentChars`, `timeoutSeconds` and `debug`.
+Without the file the hook judges nothing.
 
 ### Modes
 
@@ -179,5 +182,4 @@ Step 1 ran on 2027-01-02 on Claude Code 2.1.358, with a logging `PreToolUse` hoo
 
 ## Open questions
 
-- How a repo supplies its scope globs and its extension of the rules text.
 - Whether the refactor check at the green-to-red boundary (probity.md §4.3) is wanted in the one-shot build.

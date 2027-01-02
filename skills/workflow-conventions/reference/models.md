@@ -18,5 +18,6 @@ A command that spawns an agent with the Agent tool passes the role's model and e
 - `/workflow:atdd-cycle` uses `run` for the test-runner and `code` for the implementer during the cycles.
 - `/workflow:design` reads `change.models["design-critic"]` if present.
 - `/workflow:review-pr` has no roles: its agents inherit the session's model, or all take `--model <name>`.
+- The `hooks/tdd-judge` hook reads `judge` from `config/default-models.json` itself, unless the repo's `workflow-tdd.json` sets `model`, because a hook sees no `state.json`.
 
 A new role needs an `opt('<role>')` call where it's used and an entry in `config/default-models.json`.
