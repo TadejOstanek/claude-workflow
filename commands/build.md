@@ -18,13 +18,13 @@ The loop has no filesystem access, so you work all of this out before launching 
    Pick the change from `$ARGUMENTS`, else the lowest-`order` change whose `stages.propose` and `stages.design` are `done` and whose later stages aren't all `done`, respecting `depends_on`, where an `na` stage counts as satisfied.
    If its `flow` is `atdd-cycle`, point the user to `/workflow:atdd-cycle finish` and stop.
    If propose or design isn't done, point the user to `/workflow:propose` or `/workflow:design` and stop.
-2. The stages to run are those of `build` (the implementer, writing the code and its tests), `test-lint`, `review` and `pr` that are neither `done` nor `na` in `state.json`, in that order.
+2. The stages to run are those of `build` (the implementer, writing the code and its tests and running them until green), `test-lint` (the final independent test and lint run), `review` and `pr` that are neither `done` nor `na` in `state.json`, in that order.
    Pass them to the loop as `pendingStages`.
    The user steers a run by editing `state.json`: `pending` re-runs a stage, and `na` skips it.
    `review` commits when it runs, otherwise `pr` commits, and with neither the changes stay uncommitted for the user.
    Once `review` has committed a change, redo work outside this workflow rather than landing it again through it.
 3. Detect the test runner per the test-runner-detection reference, as a concrete `testCmd` (`peel test` stands in for peel), and set `isPeel` when it's peel.
-   If you can't detect one, ask the user, because a null `testCmd` skips test-lint entirely.
+   If you can't detect one, ask the user, because a null `testCmd` means the implementer runs no tests and test-lint is skipped.
    `appDir` is the app or module directory the change lives in (for example `goods`), and `.` only if the change really spans apps, because peel scopes the tests to it.
 4. `workdir` is the absolute repo root.
    Provision or verify the change's branch per the git-safety reference before launching, because the loop can't stop to ask.

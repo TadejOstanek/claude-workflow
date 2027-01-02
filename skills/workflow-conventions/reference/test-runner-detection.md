@@ -11,4 +11,4 @@ Check in this order, and set `testCmd` to a concrete command:
 - A `package.json` test script: `npm test`.
 - Nothing found: `/workflow:build` asks the user, and `/workflow:review-pr` skips the tests.
 
-A null `testCmd` skips test-lint entirely, so pass it only when the user agreed to go without tests.
+A null `testCmd` means no tests run at all, in the build or in test-lint, so pass it only when the user agreed to go without tests.

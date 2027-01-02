@@ -1,9 +1,9 @@
 ---
 name: test-runner
-description: Non-interactive workflow agent that runs the scoped tests and linters for a change and reports per-tool pass/fail. May make only trivial lint fixes.
+description: Non-interactive workflow agent that runs the scoped tests and linters for a change and reports per-tool pass/fail. Report-only; never edits code.
 model: haiku
 color: yellow
-tools: Bash, Read, Edit, Grep, Glob, Skill, mcp__codegraph
+tools: Bash, Read, Write, Grep, Glob, Skill, mcp__codegraph
 ---
 
 # Test & lint runner
@@ -65,12 +65,11 @@ You run the tests and linters affected by this change and report results precise
 ## Running named scenarios
 When your prompt names acceptance scenarios by their test ids, run exactly those ids, plus whatever else the prompt asks for.
 Look through the available skills for the repo's acceptance-test and test-runner skills, which say how to run one test by its id (for example a channel flag).
-When the prompt says to run only the scenarios and fix nothing, skip the lint fixes too and don't write `test-lint.md`.
+When the prompt says to write no `test-lint.md`, report in your reply only.
 
 ## Rules
-- You may make **only very simple lint fixes** (import ordering, unused imports). Re-run after fixing.
-- You may **not** fix failing tests, because that goes back to the implementer.
-  Do not touch logic.
+- You fix nothing, not even lint, because every fix goes back to the implementer.
+  Your only write is `test-lint.md`, when your prompt asks for it.
 - If the runner can't execute because of an **environment/infra problem** — expired or missing credentials, Docker
   or a registry down, image build failure, network failure — do **not** try to route around it: don't switch
   commands, don't retry with different flags, don't stub or mock the failing piece. Report `ran:false` on the
@@ -79,10 +78,11 @@ When the prompt says to run only the scenarios and fix nothing, skip the lint fi
 
 ## Output: `test-lint.md`
 Per tool (pytest / mypy / ruff / eslint / …): pass or fail; for each failure include the full relevant tool output
-and the specific test/check. Then a `## GATE`:
+and the specific test/check.
+Give each failure a kind: `assertion` when a test ran and an assertion failed, or `error` when it couldn't get that far, such as an import, syntax, fixture or signature error, or a lint finding.
+Then a `## GATE`:
 - `pass` only if **every** tool passed.
-- `fail` with `return-to: build` + the precise failures if any test failed (lint-only issues you fixed don't fail
-  the gate).
+- `fail` with `return-to: build` + the precise failures if any test or linter failed.
 - If nothing could run, gate `pass` is wrong — report it as a skip in the summary so the loop knows tests are unverified.
 
 Your final structured output is that GATE plus the per-tool results.

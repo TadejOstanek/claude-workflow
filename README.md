@@ -18,7 +18,7 @@ For work that spans several PRs, `/workflow:epic` plans the whole thing first an
 /workflow:propose      # spec.md: the why and acceptance criteria
 /workflow:arch         # data model and structural fit → architecture.md (skip if there's none)
 /workflow:design       # interfaces and test behaviours → code-design.md, pressure-tested by the design-critic agent
-/workflow:build        # the background loop: implement with tests, test and lint, review and commit, draft PR
+/workflow:build        # the background loop: implement and run the tests, a final test and lint check, review and commit, draft PR
 /workflow:one-shot     # status and the next command
 ```
 

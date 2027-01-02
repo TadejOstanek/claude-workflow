@@ -1,9 +1,9 @@
 export const meta = {
   name: 'workflow-autonomous-loop',
-  description: 'Autonomous tail of the dev workflow for one change: implement (code + tests) → test/lint → review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
+  description: 'Autonomous tail of the dev workflow for one change: implement (code + tests, run until green) → final test/lint check → review (commits) → draft PR (with its own QA section). File-based handoff; loops on failure; escalates the unresolvable.',
   phases: [
-    { title: 'Build', detail: 'implementer writes the code and its tests from the code design' },
-    { title: 'Test', detail: 'scoped test+lint; reconcile → re-run, bounded' },
+    { title: 'Build', detail: 'implementer writes the code and its tests from the code design, and runs them until green' },
+    { title: 'Test', detail: 'final independent scoped test+lint; one fix round, then escalate' },
     { title: 'Review', detail: 'review of the diff; commits on pass; fix loop, bounded' },
     { title: 'PR', detail: 'draft pull request, including its own manual QA section' },
   ],
@@ -63,9 +63,10 @@ const TEST_SCHEMA = {
       type: 'array',
       items: {
         type: 'object', additionalProperties: false,
-        required: ['target', 'test', 'error'],
+        required: ['target', 'test', 'kind', 'error'],
         properties: {
           target: { type: 'string' }, test: { type: 'string' }, error: { type: 'string' },
+          kind: { type: 'string', enum: ['assertion', 'error'], description: 'assertion: a test ran and an assertion failed; error: import, syntax, fixture or signature error, or a lint finding' },
         },
       },
     },
@@ -124,7 +125,8 @@ const escalate = (returnTo, reason) => { result.escalation = { returnTo, reason 
 const implement = (task, phaseName, label) => agent(`${CTX}\n${task}`,
   { agentType: 'workflow:implementer', ...opt('code'), phase: phaseName, label: `${label}:${SCOPE}`, schema: GATE_SCHEMA })
 
-// Run the tests, sending failures back to the implementer, until they pass or MAX_TEST rounds are used.
+// The implementer runs its own tests until green, so this is the independent check the reviewer reads.
+// A failure here means the implementer's own runs missed something: it gets one fix round, then the loop escalates.
 const MAX_TEST = 2
 const SCENARIO_RUN = IS_ACCEPTANCE ? ', including every acceptance scenario of this change by its test id,' : ''
 async function testUntilGreen(phaseName) {
@@ -143,7 +145,7 @@ async function testUntilGreen(phaseName) {
       escalate('build', `tests still failing after ${MAX_TEST} attempts: ${(t.failures || []).map((f) => f.test).join('; ') || t.summary}`)
       return t
     }
-    await implement(`The tests failed. Fix the code or the test, whichever is wrong.\n${JSON.stringify(t.failures, null, 2)}`, phaseName, `fix #${i}`)
+    await implement(`The final test run failed although your own runs were green. Fix the code or the test, whichever is wrong, and run the tests again as usual.\n${JSON.stringify(t.failures, null, 2)}`, phaseName, `fix #${i}`)
   }
   return t
 }
@@ -151,7 +153,7 @@ async function testUntilGreen(phaseName) {
 // ============ BUILD (implementer: code + tests) ============
 if (todo('build') && !result.escalation) {
   phase('Build')
-  const impl = await implement('Implement this change from its code design: the application code and the tests its Tests section lists.', 'Build', 'build')
+  const impl = await implement('Implement this change from its code design: the application code and the tests its Tests section lists, running the tests and linters until they pass.', 'Build', 'build')
   result.stageGates.build = impl
   if (impl && impl.gate === 'fail') { escalate(impl.returnTo || 'code-design', impl.reason || 'the implementer reported the design is not implementable'); }
 }
@@ -188,7 +190,7 @@ if (todo('review') && !result.escalation) {
     if (!criticals.length) { log(`Review #${i}: clean.`); break }
     if (i === MAX_REVIEW) { escalate('build', `unresolved critical findings: ${criticals.map((c) => c.title).join('; ')}`); break }
     log(`Review #${i}: ${criticals.length} critical, fixing.`)
-    await implement(`Fix these critical review findings, keeping the fix minimal.\n${JSON.stringify(criticals, null, 2)}`, 'Review', `review-fix #${i}`)
+    await implement(`Fix these critical review findings, keeping the fix minimal, and run the tests and linters again as usual.\n${JSON.stringify(criticals, null, 2)}`, 'Review', `review-fix #${i}`)
     if (TEST_CMD && result.testsVerified) {
       await testUntilGreen('Review')
       if (result.escalation) break

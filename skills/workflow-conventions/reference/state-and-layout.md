@@ -29,7 +29,7 @@ When the work is too big for one PR, `/workflow:epic` plans it: the epic's inten
     code-design.md    # interactive; may note an ADR path if one was written
     design-critique.md # adversarial design-critic findings — present when that pass ran
     implementation.md # implementer's discoveries/deviations, for the code and its tests
-    test-lint.md      # test & lint run report
+    test-lint.md      # final independent test & lint run report
     review.md         # review verdict + findings
 ```
 
