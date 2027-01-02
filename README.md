@@ -27,6 +27,7 @@ It runs every stage that isn't `done` or `na` in `state.json`: set a stage back 
 `review` commits when it runs, otherwise `pr` does, and with both skipped the change stays uncommitted.
 Once a stage is done its own command won't run it again, but a later stage can edit an earlier doc in place after asking you.
 Once the review has committed a change, treat it as landed and make further fixes outside the workflow.
+`/workflow:one-shot <what> --tdd` or `/workflow:build --tdd` builds the change with the unit-test TDD loop (see below), working the code design's test behaviours one at a time; if the implementer can't get past the judge, the loop escalates with the block reason.
 
 ## ATDD cycle
 
@@ -47,6 +48,8 @@ The green step is committed together with your test case.
 By default the refactor step proposes its clean-up and waits for your approval, and it's committed on its own; set `"refactor": "auto"` on the change to stop being asked.
 Before every commit it checks, against the repo's deny rules for edits, that no agent changed a test case.
 The draft PR opens only when you run `finish`.
+`--tdd` on a run turns on the unit-test TDD loop for its green and refactor steps, and `--inline` does those steps in your session instead of a subagent, so you can watch and step in.
+When a delegated implementer can't get past the judge, it stops and the session asks you, and if you allow the edit the session makes it.
 
 ## Epic
 
@@ -143,6 +146,7 @@ A `PreToolUse` hook sends each edit to a file in scope, with the editor's recent
 The judge blocks an edit that breaks the rules in the `unit-tdd` skill, such as production code before a test has been seen failing on an assertion, or two new tests in one write.
 The agent reads the reason and corrects course, and you can overrule a block by telling it to allow the edit.
 It holds for the session and every subagent it spawns, and costs nothing in sessions that don't turn it on.
+The one-shot build and a delegated ATDD step turn it on for their subagents only, so your own edits in the session aren't judged meanwhile.
 
 ```
 /workflow:tdd on    # turn it on, offering to create workflow-tdd.json if the repo has none

@@ -4,6 +4,9 @@ This is the plan for a home-grown, hook-enforced unit-test TDD loop in claude-wo
 It builds on [probity.md](probity.md), which describes the tool this borrows its ideas from, and it supersedes that document's §9.3 item 1 (ATDD out of scope) and its open questions where they are answered here.
 Steps 1 to 3 are done: the experiments' results are under "Experiment results", the implementer now runs its own tests, and its rules live in the `implementing`, `acceptance-step` and `running-tests` skills.
 Step 4 is built: the `unit-tdd` skill, the `hooks/tdd-judge` hook and the standalone `/workflow:tdd` command, tried in headless sessions on a throwaway repo.
+Step 5 is built: `--tdd` on `/workflow:atdd-cycle` (with `--inline`), `/workflow:one-shot` and `/workflow:build`.
+The build and a delegated ATDD step mark the session `--subagents-only`, so the user's own edits meanwhile aren't judged.
+In the one-shot build nobody is watching, so an implementer that can't get past the judge gates `fail` with `return-to: tdd` and the loop escalates, rather than getting stuck.
 The test-lint stage stays in the one-shot build as a final independent test and lint run, written to `test-lint.md` for the reviewer, with one fix round before the loop escalates.
 Nothing else is built yet.
 
@@ -102,7 +105,7 @@ Without the file the hook judges nothing.
 | Standalone | main session | yes | the human intervenes |
 | ATDD cycle, inline | main session | yes | the human intervenes |
 | ATDD cycle, delegated | subagent | no, but the session is interactive | the subagent stops and reports, and the session asks the user |
-| One-shot build | implementer subagent, inside the autonomous loop | no | the agent keeps trying, and may get stuck |
+| One-shot build | implementer subagent, inside the autonomous loop | no | the agent gates `fail` with `return-to: tdd`, and the loop escalates |
 
 The hook itself behaves the same in every mode.
 Only the surrounding agent instructions differ: a delegated ATDD step is told to stop and report when it can't see how to comply.
@@ -114,7 +117,7 @@ The `--tdd` flag has to reach the hook, which only sees the hook payload and the
 The command writes a marker for the run, keyed by session id, and the hook checks for it.
 A subagent's hook payload carries the parent's `session_id` (see "Experiment results"), so one marker covers the main session and every subagent it spawns, inline or delegated.
 The command gets the id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in the Bash tool's environment.
-Whether agents spawned by the autonomous-loop workflow also carry the parent's `session_id` was not tested, and step 5 checks it before the one-shot build relies on it.
+Agents spawned by a workflow carry the parent's `session_id` too, with `agent_type` `workflow-subagent`, and their transcripts are under `subagents/workflows/<run id>/`.
 
 ### Skills instead of a thick implementer
 

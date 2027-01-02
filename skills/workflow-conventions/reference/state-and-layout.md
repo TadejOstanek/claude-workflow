@@ -73,6 +73,8 @@ The PR stage writes no file, and `/workflow:build` reports its link.
 - Stage defaults for an `atdd-cycle` change: `architecture` and `design` `na`, the rest `pending`.
   `/workflow:arch <change>` runs the architecture pass on request, and design emerges while iterating.
 - Set an `na` stage to `pending` to opt a change back in.
+- `tdd` (`one-shot` only, optional, default `false`) builds the change with the hook-enforced unit-test TDD loop, set by `/workflow:one-shot --tdd` or `/workflow:build --tdd`.
+  An `atdd-cycle` change takes `--tdd` per run instead.
 - `refactor` (`atdd-cycle` only) is `propose` or `auto`.
   With `propose`, `/workflow:atdd-cycle` proposes each refactor and waits for the user's approval, and with `auto` it refactors without asking.
 - In an `atdd-cycle` change, `propose` is `done` once `spec.md` has a Why and a scenario, and `build` stays `in_progress` while the cycles run, with `spec.md`'s checked Scenarios recording which are built.

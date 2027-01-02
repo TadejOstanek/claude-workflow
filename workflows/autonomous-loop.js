@@ -27,6 +27,8 @@ const IS_PEEL = A.isPeel === true || (TEST_CMD || '').startsWith('peel')
 const IS_ACCEPTANCE = A.flow === 'atdd-cycle'
 const ALL_SCENARIOS = Array.isArray(A.allScenarios) ? A.allScenarios : []
 const PROTECTED = Array.isArray(A.protectedPaths) ? A.protectedPaths : []
+// With TDD on, /workflow:build has marked the session so the hook judges this loop's agents' edits.
+const TDD = A.tdd === true && !IS_ACCEPTANCE
 
 // Stages still to do (command computed this from state.json + on-disk GATEs). Empty/absent → run all.
 const PENDING = Array.isArray(A.pendingStages) ? A.pendingStages : null
@@ -123,7 +125,10 @@ const result = {
 }
 const escalate = (returnTo, reason) => { result.escalation = { returnTo, reason }; }
 // The implementer's rules live in skills, so the prompt names the ones this mode needs.
-const IMPL_SKILLS = 'Skills:      workflow:implementing, workflow:running-tests'
+const IMPL_SKILLS = TDD
+  ? `Skills:      workflow:implementing, workflow:running-tests, workflow:unit-tdd
+TDD:         on. A hook judges your edits, so work the Tests section one behaviour at a time, red, green and refactor. No human is watching: when the judge blocks an edit and you can't see how to comply, stop and gate fail with return-to: tdd and the block reason verbatim.`
+  : 'Skills:      workflow:implementing, workflow:running-tests'
 const implement = (task, phaseName, label) => agent(`${CTX}\n${IMPL_SKILLS}\n${task}`,
   { agentType: 'workflow:implementer', ...opt('code'), phase: phaseName, label: `${label}:${SCOPE}`, schema: GATE_SCHEMA })
 

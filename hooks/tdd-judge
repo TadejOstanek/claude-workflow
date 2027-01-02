@@ -46,7 +46,26 @@ def marker_path(session_id):
     return os.path.join(MARKER_DIR, re.sub(r"[^A-Za-z0-9_.-]", "_", session_id))
 
 
-def manage(cmd, session_id):
+def read_marker(session_id):
+    """The marker's settings, or None when TDD is off for the session."""
+    try:
+        with open(marker_path(session_id)) as f:
+            text = f.read()
+    except OSError:
+        return None
+    try:
+        marker = json.loads(text)
+        return marker if isinstance(marker, dict) else {}
+    except ValueError:
+        return {}
+
+
+def manage(argv):
+    usage = "usage: tdd-judge on [--subagents-only] | off | status [session_id]"
+    cmd, rest = argv[0], argv[1:]
+    subagents_only = "--subagents-only" in rest
+    rest = [a for a in rest if a != "--subagents-only"]
+    session_id = rest[0] if rest else os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not session_id:
         print("no session id: pass one or set CLAUDE_CODE_SESSION_ID", file=sys.stderr)
         return 2
@@ -54,16 +73,18 @@ def manage(cmd, session_id):
     if cmd == "on":
         os.makedirs(MARKER_DIR, exist_ok=True)
         with open(path, "w") as f:
-            f.write(time.strftime("%Y-%m-%dT%H:%M:%S") + "\n")
-        print(f"TDD on for session {session_id}")
+            json.dump({"since": time.strftime("%Y-%m-%dT%H:%M:%S"), "subagentsOnly": subagents_only}, f)
+        print(f"TDD on for session {session_id}{' (subagents only)' if subagents_only else ''}")
     elif cmd == "off":
         if os.path.exists(path):
             os.remove(path)
         print(f"TDD off for session {session_id}")
     elif cmd == "status":
-        print(f"TDD {'on' if os.path.exists(path) else 'off'} for session {session_id}")
+        marker = read_marker(session_id)
+        state = "off" if marker is None else "on (subagents only)" if marker.get("subagentsOnly") else "on"
+        print(f"TDD {state} for session {session_id}")
     else:
-        print("usage: tdd-judge on|off|status [session_id]", file=sys.stderr)
+        print(usage, file=sys.stderr)
         return 2
     return 0
 
@@ -165,9 +186,19 @@ def pending_content(tool, inp, current):
 def editor_transcript(payload):
     tp = payload.get("transcript_path") or ""
     agent_id = payload.get("agent_id")
-    if agent_id:
-        return os.path.join(os.path.splitext(tp)[0], "subagents", f"agent-{agent_id}.jsonl")
-    return tp
+    if not agent_id:
+        return tp
+    # An Agent-tool subagent's transcript is directly under subagents/, a workflow agent's is under
+    # subagents/workflows/<run id>/.
+    base = os.path.join(os.path.splitext(tp)[0], "subagents")
+    name = f"agent-{agent_id}.jsonl"
+    direct = os.path.join(base, name)
+    if os.path.exists(direct):
+        return direct
+    for dirpath, _dirs, files in os.walk(base):
+        if name in files:
+            return os.path.join(dirpath, name)
+    return direct
 
 
 def clip(text, limit):
@@ -312,7 +343,12 @@ def hook():
             deny("the hook payload could not be parsed")
         allow()
     session_id = payload.get("session_id") or ""
-    if not session_id or not os.path.exists(marker_path(session_id)):
+    marker = read_marker(session_id) if session_id else None
+    if marker is None:
+        allow()
+    # A background build or a delegated ATDD step judges only its subagents, so the user's own edits in the
+    # main session meanwhile are left alone.
+    if marker.get("subagentsOnly") and not payload.get("agent_id"):
         allow()
     tool = payload.get("tool_name")
     if tool not in JUDGED_TOOLS:
@@ -382,5 +418,5 @@ def hook():
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        sys.exit(manage(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CLAUDE_CODE_SESSION_ID")))
+        sys.exit(manage(sys.argv[1:]))
     hook()

@@ -1,6 +1,6 @@
 ---
 description: Build a change test-first in a repo with acceptance tests. Each run brainstorms the next scenario with you, or runs a red → green → refactor cycle on the one you wrote, committing each green and refactor; finish reviews it and opens the draft PR.
-argument-hint: [what you want to build | change slug] [test ids | all | plan | refactor | finish] — blank for the next step
+argument-hint: [what you want to build | change slug] [test ids | all | plan | refactor | finish] [--tdd] [--inline] — blank for the next step
 ---
 
 # /workflow:atdd-cycle
@@ -26,6 +26,9 @@ Read `workflow:workflow-conventions` and these references:
    - `finish`: section 9;
    - blank: the first unchecked scenario that has a test id, or, when there is none, brainstorm the next one.
 3. The refactor mode is the change's `refactor` field, `propose` or `auto`.
+4. Two flags shape this run's green and refactor steps:
+   - `--tdd` turns on the hook-enforced unit-test TDD loop (the `workflow:unit-tdd` skill), so every edit in the repo's TDD scope is judged;
+   - `--inline` has you implement those steps in this session, so the user can watch and step in, instead of delegating them to `workflow:implementer`.
 
 ## 2. Scaffold a new change
 1. Derive a short kebab-case `<feature-slug>` and get the date with `date +%Y-%m-%d`.
@@ -48,6 +51,8 @@ When they come back and say it's written, add its test id after checking the tes
    Show the user any uncommitted file other than their test cases and domain-language stubs, and let them decide before you go on.
 3. Find the protected paths and stage the user's version of them, per the git-safety reference.
 4. Set `stages.build` to `in_progress`.
+5. With `--tdd`, check for `workflow-tdd.json` at the repo root, and if it's missing, propose one and write it as `/workflow:tdd on` describes, because without it nothing is judged.
+   Then run `${CLAUDE_PLUGIN_ROOT}/hooks/tdd-judge on`, adding `--subagents-only` unless `--inline` is set, so that only the implementer's edits are judged and not yours.
 
 ## 5. Red
 Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothing, write no `test-lint.md`, and report whether it ran and how it failed.
@@ -58,8 +63,12 @@ Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothi
 ## 6. Green
 1. Spawn `workflow:implementer`, telling it that this is an acceptance change, naming the skills `workflow:implementing`, `workflow:acceptance-step` and `workflow:running-tests`, and giving it the change folder, `workdir`, `appDir`, whether the repo uses peel, the scenario's test id, the red failure and the protected paths.
    It works outside in and may run the scenario itself until it passes.
+   With `--tdd`, also name `workflow:unit-tdd`, and tell it that when the judge blocks an edit and it can't see how to comply, it stops and gates `fail` with `return-to: tdd` and the block reason verbatim.
+   With `--inline`, don't spawn it: load the same skills yourself and do the step as they describe, writing `implementation.md` and its GATE, then go on at 6.2.
 2. If it stops with `return-to: scenario`, the scenario looks wrong or needs a change a person must make, so show its reason and let the user decide.
    If it stops with `return-to: architecture`, the scenario needs a data-model or structural decision, so suggest `/workflow:arch` and come back to the cycle afterwards.
+   If it stops with `return-to: tdd`, show the user the block reason and ask what to do.
+   If they say to allow the edit, make it yourself in this session, where only the implementer's edits are judged, and then send the implementer on with SendMessage.
 3. Spawn `workflow:test-runner` to run the scenario plus the scoped unit tests and linters for the changed files, and to write `test-lint.md`.
    If something fails, send the failures to the same implementer with SendMessage, so it keeps what it learned, and check again.
    If it isn't converging after a few rounds, stop and show the user where it's stuck.
@@ -74,7 +83,7 @@ Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothi
 1. In `propose` mode, read `git show HEAD` and the newest entry in `implementation.md`, and propose the clean-up in your reply, with why each item is worth it, or say nothing is worth cleaning up.
    The user approves it, changes it, skips it, or lets the implementer choose.
    If they skip it, go to section 8.
-2. Spawn `workflow:implementer` for a refactor step, naming the same skills as in 6.1, with the agreed plan or, in `auto` mode, telling it to choose, plus the protected paths and every scenario of the change.
+2. Spawn `workflow:implementer` for a refactor step, naming the same skills as in 6.1 and with the same `--tdd` and `--inline` handling, with the agreed plan or, in `auto` mode, telling it to choose, plus the protected paths and every scenario of the change.
    If it changes nothing, go to section 8.
 3. Check every scenario of the change with the test-runner as in 6.3, sending failures back to the implementer.
 4. Run the protected-path check as in 6.4, then commit the clean-up on its own, with a message that says why.
@@ -83,6 +92,7 @@ Spawn `workflow:test-runner` to run only this scenario by its test id, fix nothi
 If more scenarios were picked in 1.2, start the next cycle at section 5.
 Otherwise report what was built and committed, and name the next step: `/workflow:atdd-cycle` to brainstorm the next scenario, or `/workflow:atdd-cycle finish` once every scenario of the change is in.
 If the scenarios so far show the data model needs thinking through, mention `/workflow:arch`.
+With `--tdd`, run `${CLAUDE_PLUGIN_ROOT}/hooks/tdd-judge off` once this invocation's cycles are done, and also when you stop early, so later work in the session isn't judged.
 
 ## 9. Finish
 1. Every scenario in `spec.md` should be checked and have a test id; if some aren't, list them and ask whether to finish anyway.
